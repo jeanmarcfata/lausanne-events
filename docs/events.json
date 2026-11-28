@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-28T21:41:27+00:00",
+ "generated_at": "2026-11-28T23:08:00+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -16,12 +16,81 @@
    "summary": "Exhibition dedicated to woman of letters Isabelle de Charrière.",
    "organizer": {
     "handle": "unilch",
-    "name": "UNIL (official)",
+    "name": "UNIL",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/unilch/"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNTKkxiCPq/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 58,
+   "title": "Atelier Fanzine",
+   "date": "2026-11-27",
+   "start_time": "15:30",
+   "end_date": null,
+   "venue": "Espace Domus, Avenue d'Echallens 13, Lausanne",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "workshop",
+   "summary": "Collective fanzine creation workshop prior to the book launch",
+   "organizer": {
+    "handle": "revuearchipel",
+    "name": "Archipel magazine",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/revuearchipel/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DfzKES6EVTs/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 59,
+   "title": "Vernissage Archipel N°48: Le fond de l'air",
+   "date": "2026-11-27",
+   "start_time": "17:00",
+   "end_date": null,
+   "venue": "Espace Domus, Avenue d'Echallens 13, Lausanne",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Launch event for the 48th issue of Archipel magazine with readings and aperitif",
+   "organizer": {
+    "handle": "revuearchipel",
+    "name": "Archipel magazine",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/revuearchipel/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DfzKES6EVTs/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 68,
+   "title": "Soirée climbing",
+   "date": "2026-11-27",
+   "start_time": "18:00",
+   "end_date": null,
+   "venue": "TOTEM Ecublens",
+   "price": "11 chf",
+   "is_free": false,
+   "open_to": "everyone",
+   "category": "sport",
+   "summary": "Climbing evening at Totem Ecublens organized by CGC and PH.",
+   "organizer": {
+    "handle": "coachingchimie",
+    "name": "Coaching Chemistry",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/coachingchimie/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/Df2IZkPIxyM/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -72,6 +141,144 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 69,
+   "title": "Balkan Party",
+   "date": "2026-11-27",
+   "start_time": "20:00",
+   "end_date": null,
+   "venue": "Base Bar",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "party",
+   "summary": "7th edition of the Balkan Party",
+   "organizer": {
+    "handle": "aegel_epfl",
+    "name": "aegel_epfl",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/aegel_epfl/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/Df4J8T7qwUq/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 65,
+   "title": "Salon International de l’Entrepreneuriat Africain",
+   "date": "2026-11-27",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Lausanne-Prilly",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "career",
+   "summary": "4th edition of the international African entrepreneurship exhibition and networking event.",
+   "organizer": {
+    "handle": "zionkickup",
+    "name": "zionkickup",
+    "campus": "",
+    "instagram": "https://www.instagram.com/zionkickup/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/Df1O-aJuD4u/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 67,
+   "title": "Autumn Hike: Sentier du Lac de la Gruyère",
+   "date": "2026-11-28",
+   "start_time": "08:30",
+   "end_date": null,
+   "venue": "Sentier du Lac de la Gruyère (Meeting at Lausanne Gare)",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "sport",
+   "summary": "Easy hike at Sentier du Lac de la Gruyère organized by ADA's UNIL",
+   "organizer": {
+    "handle": "adas_unil",
+    "name": "ADAS",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/adas_unil/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/Df1zpehORpd/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 60,
+   "title": "Squad Game",
+   "date": "2026-11-28",
+   "start_time": "12:30",
+   "end_date": null,
+   "venue": "Polydome",
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "games",
+   "summary": "Squid Game themed tabletop/mini-games event organized by JDR-Poly and Ludopoly.",
+   "organizer": {
+    "handle": "jdr_poly_officiel",
+    "name": "JDRPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/jdr_poly_officiel/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DfzaPSGMTD3/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 83,
+   "title": "Chocopoly x Questions pour un Mérant",
+   "date": "2026-11-28",
+   "start_time": "16:00",
+   "end_date": null,
+   "venue": "Hall CE",
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "games",
+   "summary": "Quiz event organized by Chocopoly and QPUM",
+   "organizer": {
+    "handle": "chocopoly_epfl",
+    "name": "ChocoPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/chocopoly_epfl/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgIebMFxHGq/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 80,
+   "title": "Chow-Chow VS Grizzli",
+   "date": "2026-11-28",
+   "start_time": "21:00",
+   "end_date": null,
+   "venue": "Bar Satellite - EPFL",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Improv match between Chow-Chow and Grizzli",
+   "organizer": {
+    "handle": "pip_impro",
+    "name": "pip_impro",
+    "campus": "",
+    "instagram": "https://www.instagram.com/pip_impro/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgIUZrFxnXl/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 2,
    "title": "Ice Skating",
    "date": "2026-11-28",
@@ -85,7 +292,7 @@
    "summary": "Ice Skating event",
    "organizer": {
     "handle": "esn_epfl_unil",
-    "name": "ESN EPFL (exchange students)",
+    "name": "ESN EPFL",
     "campus": "EPFL + UNIL",
     "instagram": "https://www.instagram.com/esn_epfl_unil/"
    },
@@ -210,6 +417,29 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 85,
+   "title": "Chalets de l'Avent",
+   "date": "2026-12-01",
+   "start_time": "18:00",
+   "end_date": null,
+   "venue": "EPFL, Chalets de l'Avent",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "food",
+   "summary": "Winter food and drink gathering with miso soup, bubble tea, umeshu, fries, nuggets, and crêpes.",
+   "organizer": {
+    "handle": "polyjapan",
+    "name": "PolyJapan",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/polyjapan/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgTLN97Aize/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 47,
    "title": "L'imagination comme fondement de la vie morale chez Cora Diamond",
    "date": "2026-12-01",
@@ -223,12 +453,81 @@
    "summary": "Conference by Margaux L'Eplattenier on Cora Diamond's moral philosophy.",
    "organizer": {
     "handle": "orphiunil",
-    "name": "OrPhi (philosophy students)",
+    "name": "OrPhi",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/orphiunil/"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgQgGFEhlUM/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 74,
+   "title": "Conférence Lamborghini Genève",
+   "date": "2026-12-01",
+   "start_time": "18:30",
+   "end_date": null,
+   "venue": "Bâtiment Internef (Salle 273), UNIL",
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "talk",
+   "summary": "Conference by Lamborghini Genève featuring presentations by Enzo Gagliardi and Enzo De Amorim and vehicle exhibition.",
+   "organizer": {
+    "handle": "_heliste",
+    "name": "Heliste Society",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/_heliste/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/Df7j-tII2mM/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 84,
+   "title": "Dead Man",
+   "date": "2026-12-01",
+   "start_time": "20:00",
+   "end_date": null,
+   "venue": "Zelig",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Screening of Jim Jarmusch's film Dead Man (1995)",
+   "organizer": {
+    "handle": "unilgrc",
+    "name": "unilgrc",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/unilgrc/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgNXHtJo0mf/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 57,
+   "title": "Audience publique au Tribunal d'arrondissement",
+   "date": "2026-12-02",
+   "start_time": "09:00",
+   "end_date": null,
+   "venue": "Tribunal d’arrondissement de Lausanne (Montbenon)",
+   "price": null,
+   "is_free": null,
+   "open_to": "students",
+   "category": "culture",
+   "summary": "Public court hearing visit organized for law students.",
+   "organizer": {
+    "handle": "aedl_lausanne",
+    "name": "AEDL",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/aedl_lausanne/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DfzJJwKMFKz/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -269,7 +568,7 @@
    "summary": "Raclette evening organized by Le Lab at Refuge d'Écublens",
    "organizer": {
     "handle": "lelabunil",
-    "name": "Le LAB (biology students)",
+    "name": "Le LAB",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/lelabunil/"
    },
@@ -292,7 +591,7 @@
    "summary": "JetBrains tech quiz competition with food, snacks, and prizes",
    "organizer": {
     "handle": "clicepfl",
-    "name": "CLIC (IC section)",
+    "name": "CLIC",
     "campus": "EPFL",
     "instagram": "https://www.instagram.com/clicepfl/"
    },
@@ -361,7 +660,7 @@
    "summary": "Theater performance 'Intolérances & Paralysie' by Anouk Werro",
    "organizer": {
     "handle": "grange_unil",
-    "name": "Grange de Dorigny (theatre)",
+    "name": "Grange de Dorigny",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/grange_unil/"
    },
@@ -430,7 +729,7 @@
    "summary": "Anniversary event and panel discussion questioning sports practice.",
    "organizer": {
     "handle": "unilch",
-    "name": "UNIL (official)",
+    "name": "UNIL",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/unilch/"
    },
@@ -454,11 +753,34 @@
    "organizer": {
     "handle": "transition_ecologique_unil",
     "name": "transition_ecologique_unil",
-    "campus": "",
+    "campus": "UNIL",
     "instagram": "https://www.instagram.com/transition_ecologique_unil/"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgMyJbxxKsJ/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 61,
+   "title": "Les erreurs médicales, en parler pour mieux soigner",
+   "date": "2026-12-03",
+   "start_time": "18:00",
+   "end_date": null,
+   "venue": "Pyxis, place de la Cathédrale 6, Lausanne",
+   "price": "10 CHF",
+   "is_free": false,
+   "open_to": "everyone",
+   "category": "talk",
+   "summary": "Apéro-sciences about medical errors and communication.",
+   "organizer": {
+    "handle": "eprouvette_unil",
+    "name": "L'éprouvette",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/eprouvette_unil/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DfzaW40M-7O/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -476,12 +798,58 @@
    "summary": "Theater performance followed by a discussion with the artistic team and Éléonore Lépinard",
    "organizer": {
     "handle": "grange_unil",
-    "name": "Grange de Dorigny (theatre)",
+    "name": "Grange de Dorigny",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/grange_unil/"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIM9LHjLA0/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 64,
+   "title": "Concert classique: Jonas Daverio & Ensemble Dyade",
+   "date": "2026-12-03",
+   "start_time": "19:15",
+   "end_date": null,
+   "venue": "POL-164 (UNIL)",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "concert",
+   "summary": "Classical concert featuring Jonas Daverio on piano and Ensemble Dyade with clarinet.",
+   "organizer": {
+    "handle": "concours_chopin_epfl_unil",
+    "name": "concours_chopin_epfl_unil",
+    "campus": "EPFL + UNIL",
+    "instagram": "https://www.instagram.com/concours_chopin_epfl_unil/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/Df0StjoCG8W/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 70,
+   "title": "La Suisse, la Croix-Rouge et l'histoire coloniale congolaise",
+   "date": "2026-12-04",
+   "start_time": "18:30",
+   "end_date": null,
+   "venue": "Salle Aula - IDHEAP (Unil), Quartier Mouline, 1015 Lausanne",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "talk",
+   "summary": "Round table discussion about Swiss colonial history and Congo based on a collective book.",
+   "organizer": {
+    "handle": "aea_unil",
+    "name": "AEA",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/aea_unil/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/Df4aWfhgCrk/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -499,7 +867,7 @@
    "summary": "Theater performance 'Intolérances & Paralysie' by Anouk Werro",
    "organizer": {
     "handle": "grange_unil",
-    "name": "Grange de Dorigny (theatre)",
+    "name": "Grange de Dorigny",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/grange_unil/"
    },
@@ -522,7 +890,7 @@
    "summary": "Clown, rap and heritage theatre show by Nathalie",
    "organizer": {
     "handle": "barsatellite",
-    "name": "Satellite (campus bar)",
+    "name": "Satellite",
     "campus": "EPFL",
     "instagram": "https://www.instagram.com/barsatellite/"
    },
@@ -591,7 +959,7 @@
    "summary": "Clown, rap and heritage theatre show by Nathalie",
    "organizer": {
     "handle": "barsatellite",
-    "name": "Satellite (campus bar)",
+    "name": "Satellite",
     "campus": "EPFL",
     "instagram": "https://www.instagram.com/barsatellite/"
    },
@@ -637,7 +1005,7 @@
    "summary": "General knowledge pub quiz with discounted beers and fries",
    "organizer": {
     "handle": "lelabunil",
-    "name": "Le LAB (biology students)",
+    "name": "Le LAB",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/lelabunil/"
    },
@@ -660,7 +1028,7 @@
    "summary": "Blood donation event at Batiment SG",
    "organizer": {
     "handle": "agepoly",
-    "name": "AGEPoly (EPFL student union)",
+    "name": "AGEPoly",
     "campus": "EPFL",
     "instagram": "https://www.instagram.com/agepoly/"
    },
@@ -785,6 +1153,75 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 81,
+   "title": "Koala VS Panda",
+   "date": "2026-12-11",
+   "start_time": "21:00",
+   "end_date": null,
+   "venue": "Bar Satellite - EPFL",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Improv match between Koala and Panda",
+   "organizer": {
+    "handle": "pip_impro",
+    "name": "pip_impro",
+    "campus": "",
+    "instagram": "https://www.instagram.com/pip_impro/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgIUZrFxnXl/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 79,
+   "title": "Bananathon 2K26",
+   "date": "2026-12-12",
+   "start_time": "16:00",
+   "end_date": "2026-12-13",
+   "venue": null,
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "24 hours of live radio broadcast by Fréquence Banane.",
+   "organizer": {
+    "handle": "frequencebanane",
+    "name": "Fréquence Banane",
+    "campus": "EPFL + UNIL",
+    "instagram": "https://www.instagram.com/frequencebanane/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgHgRAECHve/",
+   "unconfirmed": true,
+   "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 82,
+   "title": "Polaire VS Chow-Chow",
+   "date": "2026-12-16",
+   "start_time": "19:00",
+   "end_date": null,
+   "venue": "Bar Zelig - UNIL",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Improv match between Polaire and Chow-Chow",
+   "organizer": {
+    "handle": "pip_impro",
+    "name": "pip_impro",
+    "campus": "",
+    "instagram": "https://www.instagram.com/pip_impro/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgIUZrFxnXl/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 6,
    "title": "Dégustation de gaufres de Liège",
    "date": "2026-12-16",
@@ -821,7 +1258,7 @@
    "summary": "Exam preparation boost sessions",
    "organizer": {
     "handle": "agepoly",
-    "name": "AGEPoly (EPFL student union)",
+    "name": "AGEPoly",
     "campus": "EPFL",
     "instagram": "https://www.instagram.com/agepoly/"
    },
@@ -844,7 +1281,7 @@
    "summary": "Weekend ski trip to Les Collons (Domaine des 4 Vallées)",
    "organizer": {
     "handle": "aesc_unil",
-    "name": "AESC (criminal sciences)",
+    "name": "AESC",
     "campus": "UNIL",
     "instagram": "https://www.instagram.com/aesc_unil/"
    },
