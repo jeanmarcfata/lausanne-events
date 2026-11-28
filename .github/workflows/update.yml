@@ -1,0 +1,95 @@
+# Runs the bot every 2 days on GitHub's free runners and publishes docs/events.json.
+# Manual run: GitHub -> Actions -> "Update events" -> "Run workflow", or `gh workflow run update.yml`.
+name: Update events
+
+on:
+  schedule:
+    - cron: "17 5 */2 * *"   # 05:17 UTC every 2 days = ~06:17 in Lausanne in winter (07:17 in summer)
+  workflow_dispatch:
+
+permissions:
+  contents: write            # to commit docs/events.json
+
+concurrency:
+  group: update              # never two runs at once (they would share one database)
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      # The database is never committed (it holds scraped captions). It lives in the Actions cache:
+      # each run restores the newest copy and saves a new one. If the cache is ever lost, the next
+      # run simply starts fresh and looks back FIRST_RUN_DAYS days.
+      - name: Restore the database
+        uses: actions/cache/restore@v6
+        with:
+          path: data/
+          key: events-db-${{ github.run_id }}
+          restore-keys: events-db-
+
+      - name: Self-test
+        run: python selftest.py
+
+      # --limit: read at most 150 posts per run so the job always finishes well inside the hour
+      # (anything left over is read on the next run). The step timeout leaves time to save the database.
+      - name: Fetch and read new posts
+        run: python run.py --limit 150
+        timeout-minutes: 45
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Write website data
+        id: export
+        if: always()
+        run: python export.py
+
+      - name: Write weekly digest
+        if: always()
+        run: python digest.py
+
+      - name: Upload digest
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: digest
+          path: out/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Save the database
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: data/
+          key: events-db-${{ github.run_id }}
+
+      # This commit (every run, since generated_at changes) also keeps the schedule alive:
+      # GitHub turns off schedules in public repos after 60 days without activity.
+      - name: Publish events.json
+        if: always() && steps.export.outcome == 'success'
+        run: |
+          git config user.name "events-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/events.json
+          if git diff --cached --quiet; then
+            echo "events.json unchanged, nothing to commit."
+            exit 0
+          fi
+          git commit -m "Update events $(date -u +%Y-%m-%d)"
+          # If main moved during the run (e.g. you pushed a change), replay on top of it;
+          # on a conflict in events.json, keep this run's freshly generated file.
+          git pull --rebase -X theirs origin main
+          git push origin HEAD:main
