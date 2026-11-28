@@ -1,0 +1,193 @@
+# Lausanne campus events bot
+
+Reads the Instagram posts of EPFL/UNIL associations, lets an AI pull out the events, merges
+duplicates, and writes the weekly digest for you. You only check it and post it.
+
+```
+Instagram (via Apify)  ->  AI reads caption + flyer (Gemini)  ->  events database  ->  weekly digest
+     run.py                        run.py                          data/events.sqlite      digest.py
+```
+
+Runs on your laptop. Free: Apify's free plan + Gemini's free tier. No credit card needed for either.
+
+---
+
+## Your steps (about 20 minutes, once)
+
+### 1. Check you have Python 3.10 or newer
+Open a terminal (Mac: Terminal app · Windows: PowerShell) and type:
+```
+python3 --version        # Mac
+py --version             # Windows
+```
+If it's missing or older than 3.10, install it from python.org (Windows: tick "Add Python to PATH").
+
+### 2. Install the bot
+Unzip the folder somewhere (e.g. Documents), then in the terminal:
+
+**Mac**
+```
+cd ~/Documents/lausanne-events-bot
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python selftest.py
+```
+**Windows**
+```
+cd $HOME\Documents\lausanne-events-bot
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python selftest.py
+```
+`selftest.py` uses fake data (no keys, no internet). It must end with **All good**.
+Every time you open a new terminal later, `cd` into the folder and run the `activate` line again.
+
+### 3. Apify account → token (free, no card)
+1. Sign up at apify.com (choose the Free plan).
+2. In the Apify Console open **Settings → API & Integrations** and copy your **Personal API token**.
+
+On the free plan you get $5 of usage a month. If it runs out, Apify pauses until next month;
+it doesn't bill you.
+
+### 4. Gemini key (free)
+1. Go to **aistudio.google.com**, sign in, click **Get API key → Create API key**.
+2. When it asks for a project, choose **Create project** and call it `events-bot`, so the bot doesn't
+   share free limits with your other projects. Copy the key. Don't click "Set up billing".
+3. The bot uses **gemini-3.5-flash-lite**: on the free tier it allows 15 requests/minute and 500/day.
+   (Gemini 3.8 Flash only allows 20/day, too few.) Your exact limits: aistudio.google.com/rate-limit,
+   project events-bot.
+
+Note: on the free tier Google may use what you send to improve its products. Fine here, these are public posts.
+
+### 5. Put both keys in `.env`
+Copy `.env.example` to a new file named `.env` in the same folder and paste your two keys:
+```
+APIFY_TOKEN=apify_api_xxxxxxxx
+GEMINI_API_KEY=AIzaxxxxxxxx
+GEMINI_MODEL=gemini-3.5-flash-lite
+SECONDS_BETWEEN_AI_CALLS=5
+MAX_IMAGES_PER_POST=10
+```
+Never share `.env` or upload it anywhere (it's already in `.gitignore`).
+
+### 6. First real run: 30 accounts, last 7 days
+```
+python run.py --start-here --days 7
+```
+It fetches (a minute or two), then reads each post with ~5 seconds between posts to stay under
+Gemini's free limits. It prints one line per post.
+
+**On Windows**, if `activate` is blocked, skip it and put `.venv\Scripts\` in front of `python` in every
+command, e.g. `.venv\Scripts\python run.py --start-here --days 7`.
+
+### 7. Look at the result
+```
+python digest.py --from 2026-11-28 --days 14
+```
+(use today's date). It writes three files in `out/`:
+- `digest_<date>.md` — the full digest, with ⚠️ on anything the bot isn't sure about
+- `digest_<date>_caption.txt` — plain text you can paste as an Instagram caption
+- `digest_<date>_events.csv` — the same events as a table
+
+**Check 10 events against the real posts.** Note what it got wrong (dates, recaps counted as
+events, missing venues...) and send that to Claude. Most fixes are one rule in the prompt
+(`RULES` in `eventsbot/extract.py`).
+
+---
+
+## Every week
+
+| When | Command | What it does |
+|---|---|---|
+| Every 2–3 days | `python run.py` | new posts since the last run (active accounts every time, quiet ones once a week) |
+| Wednesday evening | `python digest.py` | digest for next Thursday → the Wednesday after |
+| For the website | `python export.py` | writes `docs/events.json`, the file the website reads |
+| Before posting | open `out/digest_….md` | fix the ⚠️ ones, check the "no date" list, post |
+| After changing the AI rules | `python run.py --no-fetch --redo` | re-reads all stored posts with the new rules (no Apify cost) |
+
+Each run only fetches posts newer than the previous run, so you never pay twice for the same post.
+Missing a few days is fine: the next run catches up.
+
+**Using your sheet instead of `accounts.txt`:** download the Sheet as CSV and run
+`python run.py --accounts path/to/the-file.csv` (it reads the "Instagram" column).
+Or just add/remove lines in `accounts.txt`.
+
+### Run it automatically (optional)
+**Mac** — every day at 18:00 (laptop must be awake): run `crontab -e` and add one line, with your real path:
+```
+0 18 * * * cd /Users/YOU/Documents/lausanne-events-bot && .venv/bin/python run.py >> data/log.txt 2>&1
+```
+**Windows** — Task Scheduler → Create Basic Task → Daily → Program:
+`C:\Users\YOU\Documents\lausanne-events-bot\.venv\Scripts\python.exe`, Arguments: `run.py`,
+Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
+
+---
+
+## Cost and limits
+
+- **Apify:** about 0.27 cents per row returned, and Apify also bills a row for each account that has
+  nothing new. So a normal run only checks accounts that posted in the last 30 days, and checks the
+  quiet ones once every 6 days. Running every 2–3 days should stay within the free $5/month.
+  Check **Billing / Usage** in the Apify Console once a week. If the credit runs out, Apify pauses
+  until next month; the bot just skips fetching and keeps working with what it has.
+- **Gemini:** free tier, 15 requests/minute and 500/day with Flash Lite. The bot spaces calls 5 s apart.
+  If you see "rate limited" it waits and retries by itself. Your exact limits are in AI Studio.
+- **Not covered:** Instagram stories, and accounts that only post on Telegram.
+- Scraping is against Instagram's terms. The scraper runs logged out on Apify's side, so it
+  doesn't touch your own account.
+
+## Settings (in `.env`)
+| Name | Default | Meaning |
+|---|---|---|
+| `GEMINI_MODEL` | gemini-3.5-flash-lite | model that reads the flyers |
+| `POSTS_PER_ACCOUNT` | 5 | max posts per account per run |
+| `MAX_POSTS_PER_RUN` | 300 | hard cap on posts billed per run |
+| `SECONDS_BETWEEN_AI_CALLS` | 5 | slow down if you hit rate limits |
+| `MAX_IMAGES_PER_POST` | 10 | carousel images sent to the AI (newsletters need all of them) |
+| `FIRST_RUN_DAYS` | 7 | how far back the first run looks |
+| `GEMINI_MODEL_STRONG` | gemini-3.8-flash | used only for posts with 4+ images (newsletters); empty = off |
+| `ACTIVE_DAYS` | 30 | accounts that posted within this many days are checked every run |
+| `FULL_SWEEP_DAYS` | 6 | quiet accounts are checked once every this many days |
+| `APIFY_ACTOR` | apify~instagram-post-scraper | which Apify scraper to use |
+
+## Files
+```
+run.py                 fetch + AI reading (step 1-2)
+digest.py              writes the weekly digest
+selftest.py            offline test, no keys needed
+accounts.txt           all 130 handles from the sheet
+accounts_start_here.txt  the 30 start-here handles
+eventsbot/fetch.py     Apify calls, turns scraper output into posts
+eventsbot/extract.py   the AI prompt + checks (tune RULES here)
+eventsbot/dedupe.py    merges the same event posted by several accounts
+eventsbot/digest.py    the digest layout
+export.py              writes docs/events.json for the website
+CLAUDE.md              project notes for Claude Code
+BUILD_BRIEF.md         what Claude Code should build next (daily GitHub job + website)
+data/events.sqlite     your database (created on first run)
+out/                   digests
+```
+
+---
+
+## Updating to a new version of the bot
+Unzip the new version **over** your folder and say yes to replacing files. Your `.env` (keys) and
+`data/` (database) aren't in the zip, so they stay. Then run `python selftest.py` once.
+
+## If something breaks: paste this into Claude Code
+
+Open Claude Code in this folder and paste:
+
+> This folder is a Python bot that fetches Instagram posts with the Apify actor
+> `apify/instagram-post-scraper` (plain REST API, see `eventsbot/fetch.py`), has Gemini read each
+> post via the `google-genai` library (`eventsbot/extract.py`), stores events in SQLite and writes a
+> weekly digest (`digest.py`). My keys are in `.env`: never print, log or commit them.
+> 1. Run `python selftest.py`; it must pass.
+> 2. Run `python run.py --start-here --days 3 --limit 5` and read the output.
+> 3. If it fails, find the cause and fix it with the smallest change. Likely spots: the actor's input
+>    field names or output field names (check one real item from the Apify dataset and adapt
+>    `run_scraper` / `normalize`), or the Gemini model name in `.env`.
+> 4. Don't change the prompt rules in `extract.py` unless I ask. Keep `selftest.py` passing.
+> 5. When it works, tell me what you changed in two lines.

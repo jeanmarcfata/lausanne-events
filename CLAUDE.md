@@ -1,0 +1,40 @@
+# Lausanne campus events bot — notes for Claude Code
+
+## What this is
+A Python bot that collects upcoming events from the public Instagram posts of ~130 EPFL/UNIL
+student associations and venues, and publishes them:
+
+1. `run.py` — fetches new posts with the Apify actor `apify/instagram-post-scraper` (plain REST,
+   `eventsbot/fetch.py`), has Gemini read each caption + flyer images (`eventsbot/extract.py`),
+   stores posts and events in SQLite (`data/events.sqlite`), merges duplicates (`eventsbot/dedupe.py`).
+2. `digest.py` — writes the weekly Instagram digest (`out/`).
+3. `export.py` — writes `docs/events.json`, the only file the website reads.
+4. `docs/` — the website (static, served by GitHub Pages). See BUILD_BRIEF.md.
+
+Accounts: `accounts.txt` (handle + `# Name (Campus)` note). Settings: `.env` (see `.env.example`).
+
+## Owner
+Jean Marc, EPFL MSc Data Science student. Windows + PowerShell. Use `.venv\Scripts\python` (activation
+can be blocked by execution policy). Explain steps he must do himself plainly, one at a time.
+
+## Rules
+- Never print, log, echo or commit API keys. `.env`, `data/`, `out/`, `.venv/` stay out of git.
+  When secrets are needed on GitHub, ask Jean Marc to run `gh secret set NAME` himself.
+- Everything must stay free: public GitHub repo (free Actions minutes + GitHub Pages), Apify free plan,
+  Gemini free tier. Don't add paid services or anything needing a credit card.
+- `python selftest.py` must pass after every change (offline, no keys needed). Add a check for new logic.
+- Don't change the AI rules (`RULES` in `eventsbot/extract.py`) unless asked.
+- Don't re-host Instagram images or flyers anywhere (copyright; links expire). Link to the post instead.
+- Free-tier limits: Gemini 3.5 Flash Lite 15 req/min, 500/day; Gemini 3.8 Flash 20/day (used only for
+  posts with 4+ images). Apify bills a row per account even when it has nothing new: keep the
+  active/quiet fetch plan in `run.py`.
+- Keep it simple: no frameworks or build step for the website, no backend, no database server.
+
+## Useful commands
+```
+.venv\Scripts\python selftest.py                 # offline test
+.venv\Scripts\python run.py                      # fetch + read (needs .env)
+.venv\Scripts\python run.py --no-fetch --redo    # re-read stored posts after rule changes
+.venv\Scripts\python digest.py                   # weekly digest -> out/
+.venv\Scripts\python export.py                   # website data -> docs/events.json
+```

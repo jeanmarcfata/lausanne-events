@@ -1,0 +1,4 @@
+requests>=2.31
+pydantic>=2.5
+python-dotenv>=1.0
+google-genai>=1.0
