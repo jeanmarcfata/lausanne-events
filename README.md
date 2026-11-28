@@ -131,6 +131,10 @@ Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
   nothing new. So a normal run only checks accounts that posted in the last 30 days, and checks the
   quiet ones once every 6 days. Running every 2–3 days should stay within the free $5/month.
   An account you add to `accounts.txt` gets one fetch of its last 14 days on the next run.
+- **Private accounts:** the scraper runs logged out, so it can't see private accounts (it never uses
+  your Instagram login or cookies). An account that shows nothing is checked once more for its latest
+  post; if even that is empty it counts as private: it is skipped, re-checked every 30 days, and listed
+  at the end of each run (with handles that don't exist on Instagram) so you know whom to contact.
   Check **Billing / Usage** in the Apify Console once a week. If the credit runs out, Apify pauses
   until next month; the bot just skips fetching and keeps working with what it has.
 - **Gemini:** free tier, 15 requests/minute and 500/day with Flash Lite. The bot spaces calls 5 s apart.
@@ -152,6 +156,11 @@ Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
 | `ACTIVE_DAYS` | 30 | accounts that posted within this many days are checked every run |
 | `FULL_SWEEP_DAYS` | 6 | quiet accounts are checked once every this many days |
 | `NEW_ACCOUNT_DAYS` | 14 | how far back an account newly added to `accounts.txt` is fetched, once |
+| `NEW_ACCOUNT_CHUNK` | 40 | new accounts are fetched in groups of this size (each under the row cap) |
+| `PRIVATE_RECHECK_DAYS` | 30 | private / not-found accounts are skipped and re-checked this often |
+
+`python run.py --max-minutes 38` stops reading posts after 38 minutes (the GitHub job uses this);
+the rest are read on the next run.
 | `APIFY_ACTOR` | apify~instagram-post-scraper | which Apify scraper to use |
 
 ## Files
@@ -160,8 +169,8 @@ run.py                 fetch + AI reading (step 1-2)
 digest.py              writes the weekly digest
 selftest.py            offline test, no keys needed
 selftest_site.js       offline test of the website logic (run by selftest.py when Node.js is installed)
-accounts.txt           all handles (144)
-accounts_start_here.txt  the 37 start-here handles
+accounts.txt           all handles (161)
+accounts_start_here.txt  the 50 start-here handles
 eventsbot/fetch.py     Apify calls, turns scraper output into posts
 eventsbot/extract.py   the AI prompt + checks (tune RULES here)
 eventsbot/dedupe.py    merges the same event posted by several accounts

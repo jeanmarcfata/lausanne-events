@@ -1,4 +1,4 @@
-# Start-here accounts (37) - use these for the first test run
+# Start-here accounts (50) - use these for the first test run
 # One Instagram handle per line. Lines starting with # are ignored.
 # Anything after the handle (separated by spaces) is just a note.
 agepoly                      # AGEPoly (EPFL student union) (EPFL)
@@ -38,3 +38,16 @@ dancesquareepfl              # Dance Square (EPFL)
 epfelles                     # EPFelles (EPFL)
 chocopoly_epfl               # ChocoPoly (EPFL)
 polyjapan                    # PolyJapan (EPFL)
+coaching_ic                  # Coaching IC (EPFL)
+mecanicoaching               # Coaching Mechanical Eng. (EPFL)
+coachingmicro                # Coaching Microengineering (EPFL)
+coachingsv                   # Coaching Life Sciences (EPFL)
+coachingelec                 # Coaching Electrical Eng. (EPFL)
+coaching_gc                  # Coaching Civil Eng. (EPFL)
+mx.coaching                  # Coaching Materials (EPFL)
+coaching_physique            # Coaching Physics (EPFL)
+coachingmaths                # Coaching Maths (EPFL)
+coaching.cms                 # Coaching CMS (EPFL)
+coaching_ar_                 # Coaching Architecture (EPFL)
+coachingchimie               # Coaching Chemistry (EPFL)
+coaching_sie                 # Coaching Environmental Eng. (EPFL)

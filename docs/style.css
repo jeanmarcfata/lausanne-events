@@ -222,7 +222,8 @@ main { min-height: 40vh; padding-bottom: 8px; }
   margin: 5px 0 0; color: var(--muted); font-size: 0.93rem;
 }
 .ev-where .v { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ev-where .price { flex-shrink: 100; min-width: 3.5em; }   /* a long price is cut before the venue is */
+/* a long price is cut before the venue is (full price in the opened card) */
+.ev-where .price { flex-shrink: 100000; min-width: 2.4em; }
 .ev-where .dot { flex: none; }
 .pill-free {
   flex: none; padding: 0 9px; border-radius: 999px;

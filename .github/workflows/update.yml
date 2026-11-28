@@ -42,10 +42,11 @@ jobs:
       - name: Self-test
         run: python selftest.py
 
-      # --limit: read at most 150 posts per run so the job always finishes well inside the hour
-      # (anything left over is read on the next run). The step timeout leaves time to save the database.
+      # --limit / --max-minutes: read at most 150 posts, and stop reading after 38 minutes, so the job
+      # always finishes inside the hour (anything left over is read on the next run). The step timeout
+      # is a last resort that still leaves time to save the database.
       - name: Fetch and read new posts
-        run: python run.py --limit 150
+        run: python run.py --limit 150 --max-minutes 38
         timeout-minutes: 45
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}

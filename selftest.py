@@ -280,7 +280,7 @@ def main():
     calls, fail = [], []
     real_scraper = fetch.run_scraper
 
-    def fake_scraper(handles, since, max_items=None):
+    def fake_scraper(handles, since, max_items=None, **kw):
         calls.append((list(handles), since))
         if fail:
             raise fetch.FetchError("Apify is down")
@@ -306,6 +306,78 @@ def main():
         check(calls[-1][0] == ["PolyJapan"] and timedelta(days=13.9) < age < timedelta(days=14.1)
               and "polyjapan" in json.loads(db.get_meta(c4, "known_accounts")),
               "run.py: new account fetched for 14 days, then remembered")
+    finally:
+        fetch.run_scraper = real_scraper
+
+    many = [f"club{i:02d}" for i in range(95)]
+    b, _ = run.plan_fetch(c2, hs + many, now)
+    groups = [x for x in b if "new account" in x[0]]
+    check([len(x[1]) for x in groups] == [40, 40, 15] and sum((x[1] for x in groups), []) == many
+          and all(x[2] == now - timedelta(days=config.NEW_ACCOUNT_DAYS) for x in groups)
+          and all(len(x[1]) * config.POSTS_PER_ACCOUNT <= config.MAX_POSTS_PER_RUN for x in groups)
+          and "group 1/3" in groups[0][0],
+          "95 new accounts fetched in groups of 40, each under the row cap (no posts silently dropped)")
+
+    check(run.out_of_time(0, 38, now=38 * 60 + 1) and not run.out_of_time(0, 38, now=37 * 60)
+          and not run.out_of_time(0, None, now=10 ** 6), "--max-minutes: reading stops once the time budget is used")
+
+    print("Private accounts / handles that don't exist")
+    # What the real scraper returns: a quiet public account and a private one both come back as
+    # "no_items" when the period is limited; only an unlimited check for 1 post tells them apart.
+    private, scrapes = {"privclub"}, []
+
+    def fake_apify(handles, since, posts_per_account=None, max_items=None, skip_pinned=True):
+        scrapes.append({"handles": list(handles), "since": since, "per": posts_per_account, "max": max_items,
+                        "pinned_skipped": skip_pinned})
+        rows = []
+        for h in handles:
+            if h == "typo_club":
+                rows.append({"username": h, "error": "not_found", "errorDescription": "Profile does not exist"})
+            elif h in private or (since and h == "quietclub"):
+                rows.append({"url": f"https://www.instagram.com/{h}", "inputUrl": f"https://www.instagram.com/{h}",
+                             "error": "no_items", "errorDescription": "Empty or private data for provided input"})
+            else:
+                rows.append({"id": f"{h}-{len(scrapes)}", "shortCode": f"S{h}", "ownerUsername": h,
+                             "timestamp": "2026-11-01T12:00:00.000Z", "caption": "hi", "type": "Image"})
+        return rows
+    fetch.run_scraper = fake_apify
+    try:
+        c6 = db.connect(":memory:")
+        acc = tmp / "accounts_private.txt"
+        acc.write_text("agepoly\nquietclub\nprivclub\ntypo_club\n", encoding="utf-8")
+        args = argparse.Namespace(start_here=False, accounts=str(acc), days=None)
+        run.do_fetch(c6, args)
+        checks = run.account_checks(c6)
+        probe = scrapes[-1]
+        check(len(scrapes) == 2 and probe["handles"] == ["privclub", "quietclub"] and probe["since"] is None
+              and probe["per"] == 1 and probe["max"] == 2 and probe["pinned_skipped"] is False,
+              "accounts that came back empty are checked once more: no date limit, 1 post each, pinned allowed")
+        check({h: c["seen"] for h, c in checks.items()} == {"privclub": "private", "quietclub": "public", "typo_club": "not_found"},
+              "private account, quiet public account and non-existent handle told apart, kept in the meta table")
+        check(c6.execute("SELECT COUNT(*) FROM posts").fetchone()[0] == 1,
+              "the check's post isn't stored (it would be an old post)")
+        check({"privclub", "typo_club"} <= run.known_accounts(c6),
+              "a private account counts as known (no 14-day new-account fetch again)")
+        report = "\n".join(run.hidden_report(c6, fetch.load_accounts(acc)))
+        check("@privclub" in report and "@typo_club" in report and "@quietclub" not in report,
+              "end of run: list of private / not-found accounts to contact")
+        n = len(scrapes)
+        run.do_fetch(c6, args)
+        later = scrapes[n:]
+        check(len(later) == 1 and "privclub" not in later[0]["handles"] and "typo_club" not in later[0]["handles"],
+              "next runs skip them, and don't re-check the quiet public one")
+        old = (datetime.now(timezone.utc) - timedelta(days=config.PRIVATE_RECHECK_DAYS + 1)).isoformat()
+        checks["privclub"]["at"] = old
+        db.set_meta(c6, "account_checks", json.dumps(checks))
+        private.clear()                               # privclub went public in the meantime
+        n = len(scrapes)
+        run.do_fetch(c6, args)
+        check(any(s["since"] is None and s["handles"] == ["privclub"] for s in scrapes[n:])
+              and run.account_checks(c6)["privclub"]["seen"] == "public" and "privclub" not in run.known_accounts(c6),
+              f"re-checked after {config.PRIVATE_RECHECK_DAYS} days; now public, so it gets the new-account fetch next run")
+        n = len(scrapes)
+        run.do_fetch(c6, args)
+        check(any(s["handles"] == ["privclub"] and s["since"] for s in scrapes[n:]), "...which it does")
     finally:
         fetch.run_scraper = real_scraper
 

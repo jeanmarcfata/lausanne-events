@@ -55,6 +55,9 @@ FULL_SWEEP_DAYS = _int("FULL_SWEEP_DAYS", 6)
 # An account added to accounts.txt (never fetched before) gets its own fetch of this many days on the
 # next run, instead of waiting for the weekly check of quiet accounts.
 NEW_ACCOUNT_DAYS = _int("NEW_ACCOUNT_DAYS", 14)
+NEW_ACCOUNT_CHUNK = _int("NEW_ACCOUNT_CHUNK", 40)        # new accounts are fetched in groups of this size
+# Private accounts (and handles that don't exist) are skipped and checked again every this many days.
+PRIVATE_RECHECK_DAYS = _int("PRIVATE_RECHECK_DAYS", 30)
 SITE_DIR = ROOT / "docs"                                # the website (GitHub Pages serves this folder)
 
 DATA_DIR = ROOT / "data"

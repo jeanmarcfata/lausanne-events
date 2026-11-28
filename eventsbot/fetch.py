@@ -52,14 +52,16 @@ def _headers():
     return {"Authorization": f"Bearer {config.APIFY_TOKEN}"}
 
 
-def run_scraper(handles, newer_than_iso, posts_per_account=None, max_items=None, timeout_s=1800):
-    """Run the scraper for these handles; return the raw items it found."""
+def run_scraper(handles, newer_than_iso, posts_per_account=None, max_items=None, skip_pinned=True, timeout_s=1800):
+    """Run the scraper for these handles; return the raw items it found.
+    newer_than_iso=None: no date limit (used to check whether an account is private)."""
     run_input = {
         "username": handles,                      # the official actor takes usernames here
         "resultsLimit": posts_per_account or config.POSTS_PER_ACCOUNT,
-        "onlyPostsNewerThan": newer_than_iso,     # e.g. "2026-11-20" or "3 days"
-        "skipPinnedPosts": True,                  # pinned posts ignore the date filter, so skip them
+        "skipPinnedPosts": skip_pinned,           # pinned posts ignore the date filter, so skip them
     }
+    if newer_than_iso:
+        run_input["onlyPostsNewerThan"] = newer_than_iso   # e.g. "2026-11-20" or "3 days"
     params = {"maxItems": max_items or config.MAX_POSTS_PER_RUN}  # caps what a pay-per-result run can charge
     r = requests.post(f"{API}/acts/{config.APIFY_ACTOR}/runs", json=run_input, params=params,
                       headers=_headers(), timeout=60)
@@ -85,6 +87,21 @@ def run_scraper(handles, newer_than_iso, posts_per_account=None, max_items=None,
                      headers=_headers(), timeout=120)
     r.raise_for_status()
     return r.json()
+
+
+def account_error(item):
+    """For an error row of the scraper: (handle, kind), else None. kind is 'not_found' ("Profile does not
+    exist") or 'empty' ("Empty or private data for provided input": a private account, or a public one
+    with no posts in the asked period; the scraper doesn't tell these apart)."""
+    if not isinstance(item, dict) or not item.get("error"):
+        return None
+    handle = item.get("username") or ""
+    url = item.get("inputUrl") or item.get("url") or ""
+    if not handle and "instagram.com/" in url:
+        handle = url.split("instagram.com/", 1)[1].strip("/").split("/")[0].split("?")[0]
+    if not handle:
+        return None
+    return handle.lstrip("@"), ("not_found" if item.get("error") == "not_found" else "empty")
 
 
 def normalize(item):
