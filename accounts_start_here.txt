@@ -1,4 +1,4 @@
-# Start-here accounts (30) - use these for the first test run
+# Start-here accounts (37) - use these for the first test run
 # One Instagram handle per line. Lines starting with # are ignored.
 # Anything after the handle (separated by spaces) is just a note.
 agepoly                      # AGEPoly (EPFL student union) (EPFL)
@@ -31,3 +31,10 @@ comite_hec                   # HEC Lausanne Student Committee (UNIL)
 unison.unil                  # Unison (AeSSP) (UNIL)
 digitaldreams_festival       # Digital Dreams Festival (UNIL)
 hola_epfl_unil               # HOLA (EPFL + UNIL)
+frequencebanane              # Fréquence Banane (EPFL + UNIL)
+polylan_officiel             # PolyLAN (EPFL)
+zelig.unil                   # Zelig (UNIL)
+dancesquareepfl              # Dance Square (EPFL)
+epfelles                     # EPFelles (EPFL)
+chocopoly_epfl               # ChocoPoly (EPFL)
+polyjapan                    # PolyJapan (EPFL)

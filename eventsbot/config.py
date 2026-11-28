@@ -52,6 +52,9 @@ FIRST_RUN_DAYS = _int("FIRST_RUN_DAYS", 7)              # how far back the very 
 # posted in the last ACTIVE_DAYS are checked every run; the quiet ones only every FULL_SWEEP_DAYS.
 ACTIVE_DAYS = _int("ACTIVE_DAYS", 30)
 FULL_SWEEP_DAYS = _int("FULL_SWEEP_DAYS", 6)
+# An account added to accounts.txt (never fetched before) gets its own fetch of this many days on the
+# next run, instead of waiting for the weekly check of quiet accounts.
+NEW_ACCOUNT_DAYS = _int("NEW_ACCOUNT_DAYS", 14)
 SITE_DIR = ROOT / "docs"                                # the website (GitHub Pages serves this folder)
 
 DATA_DIR = ROOT / "data"

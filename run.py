@@ -10,9 +10,11 @@
 
 Normal run: accounts that posted in the last 30 days are checked every time; quiet accounts
 only once every 6 days. Apify bills a row even for an account with nothing new, so this keeps
-the free $5/month credit from running out.
+the free $5/month credit from running out. An account newly added to accounts.txt gets its own
+fetch of the last 14 days on the next run.
 """
 import argparse
+import json
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -31,6 +33,21 @@ def active_handles(con, handles, now):
     return [h for h in handles if h.lower() in owners]
 
 
+def known_accounts(con):
+    """Accounts fetched at least once, kept in the meta table ('known_accounts', a JSON list).
+    A database from before this was tracked counts the accounts it has posts from as known."""
+    raw = db.get_meta(con, "known_accounts")
+    if raw is not None:
+        return set(json.loads(raw))
+    if not db.get_meta(con, "last_fetch_at"):
+        return set()
+    return {r[0].lower() for r in con.execute("SELECT DISTINCT owner FROM posts WHERE owner IS NOT NULL")}
+
+
+def remember_accounts(con, handles):
+    db.set_meta(con, "known_accounts", json.dumps(sorted(known_accounts(con) | {h.lower() for h in handles})))
+
+
 def plan_fetch(con, handles, now, days=None, full_list=True):
     """Decide which accounts to fetch and from when. Returns (batches, is_full_sweep)
     where batches is a list of (label, handles, since_datetime)."""
@@ -40,18 +57,27 @@ def plan_fetch(con, handles, now, days=None, full_list=True):
         return [("all accounts", handles, now - timedelta(days=days))], full_list
     if not last:
         return [("all accounts (first run)", handles, now - timedelta(days=config.FIRST_RUN_DAYS))], full_list
-    if not full_list:
-        return [("chosen accounts", handles, datetime.fromisoformat(last) - OVERLAP)], False
 
-    active = active_handles(con, handles, now)
-    quiet = [h for h in handles if h not in active]
+    known = known_accounts(con)
+    new = [h for h in handles if h.lower() not in known]          # added to the list, never fetched
+    handles = [h for h in handles if h.lower() in known]
     batches = []
-    if active:
-        batches.append((f"{len(active)} active accounts", active, datetime.fromisoformat(last) - OVERLAP))
-    sweep = now - datetime.fromisoformat(last_full) >= timedelta(days=config.FULL_SWEEP_DAYS)
-    if sweep and quiet:
-        batches.append((f"{len(quiet)} quiet accounts (weekly check)", quiet,
-                        datetime.fromisoformat(last_full) - OVERLAP))
+    if not full_list:
+        if handles:
+            batches.append(("chosen accounts", handles, datetime.fromisoformat(last) - OVERLAP))
+        sweep = False
+    else:
+        active = active_handles(con, handles, now)
+        quiet = [h for h in handles if h not in active]
+        if active:
+            batches.append((f"{len(active)} active accounts", active, datetime.fromisoformat(last) - OVERLAP))
+        sweep = now - datetime.fromisoformat(last_full) >= timedelta(days=config.FULL_SWEEP_DAYS)
+        if sweep and quiet:
+            batches.append((f"{len(quiet)} quiet accounts (weekly check)", quiet,
+                            datetime.fromisoformat(last_full) - OVERLAP))
+    if new:
+        batches.append((f"{len(new)} new account(s) (last {config.NEW_ACCOUNT_DAYS} days)", new,
+                        now - timedelta(days=config.NEW_ACCOUNT_DAYS)))
     return batches, sweep
 
 
@@ -78,6 +104,7 @@ def do_fetch(con, args):
             continue
         new = sum(1 for it in items if (p := fetch.normalize(it)) and db.insert_post(con, p))
         print(f"    {len(items)} rows returned, {new} new post(s).")
+        remember_accounts(con, hs)
     if not batches:
         print("1/3 Nothing to fetch right now.")
     if ok and batches:

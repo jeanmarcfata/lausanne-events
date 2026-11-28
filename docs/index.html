@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What's on · EPFL &amp; UNIL</title>
+  <meta name="description" content="Upcoming events at EPFL and UNIL: parties, concerts, talks, workshops, sport and more, collected from the student associations' public Instagram posts.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14110e" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='24' rx='6' fill='%23c2410c'/%3E%3Crect x='3' y='5' width='26' height='7' rx='3' fill='%23862d08'/%3E%3Ccircle cx='11' cy='19' r='2.5' fill='%23fff'/%3E%3Ccircle cx='21' cy='19' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1 id="site-name">What's on · EPFL &amp; UNIL</h1>
+    <p id="updated" class="updated"></p>
+    <p class="summary" aria-live="polite">
+      <span id="summary"></span>
+      <button type="button" id="clear" class="clear" hidden>Clear filters</button>
+    </p>
+  </header>
+
+  <nav class="bar" aria-label="Time range">
+    <div class="seg" role="group" aria-label="Show events for">
+      <button type="button" data-view="today">Today</button>
+      <button type="button" data-view="week">This week</button>
+      <button type="button" data-view="month">This month</button>
+    </div>
+  </nav>
+
+  <div class="filters" id="filters">
+    <div class="chips" role="group" aria-label="Filters">
+      <button type="button" class="chip" data-chip="free" aria-pressed="false">Free</button>
+      <button type="button" class="chip" data-chip="campus:EPFL" aria-pressed="false">EPFL</button>
+      <button type="button" class="chip" data-chip="campus:UNIL" aria-pressed="false">UNIL</button>
+      <button type="button" class="chip" id="type-btn" aria-expanded="false" aria-controls="type-menu"><span id="type-label">Type</span><span class="caret" aria-hidden="true">▾</span></button>
+      <button type="button" class="chip icon" id="search-btn" aria-label="Search" aria-expanded="false" aria-controls="searchbox">
+        <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="searchbox" id="searchbox">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search events, places, clubs" aria-label="Search events" autocomplete="off" enterkeyhint="search">
+      <button type="button" id="search-close" class="x" aria-label="Close search">×</button>
+    </div>
+    <div class="menu" id="type-menu" hidden>
+      <div class="menu-grid" id="type-options" role="group" aria-label="Event types"></div>
+      <div class="menu-foot">
+        <button type="button" id="type-clear" class="clear">Clear</button>
+        <button type="button" id="type-done" class="btn primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="list">
+    <p class="state">Loading events…</p>
+  </main>
+
+  <footer class="foot">
+    <p>Events are collected automatically from the public Instagram posts of EPFL and UNIL associations.
+      Always check the original post before going.</p>
+    <p id="foot-links"></p>
+  </footer>
+
+  <noscript><p class="state">This page needs JavaScript to show the events.</p></noscript>
+</body>
+</html>

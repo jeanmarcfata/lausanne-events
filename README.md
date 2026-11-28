@@ -130,6 +130,7 @@ Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
 - **Apify:** about 0.27 cents per row returned, and Apify also bills a row for each account that has
   nothing new. So a normal run only checks accounts that posted in the last 30 days, and checks the
   quiet ones once every 6 days. Running every 2–3 days should stay within the free $5/month.
+  An account you add to `accounts.txt` gets one fetch of its last 14 days on the next run.
   Check **Billing / Usage** in the Apify Console once a week. If the credit runs out, Apify pauses
   until next month; the bot just skips fetching and keeps working with what it has.
 - **Gemini:** free tier, 15 requests/minute and 500/day with Flash Lite. The bot spaces calls 5 s apart.
@@ -150,6 +151,7 @@ Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
 | `GEMINI_MODEL_STRONG` | gemini-3.8-flash | used only for posts with 4+ images (newsletters); empty = off |
 | `ACTIVE_DAYS` | 30 | accounts that posted within this many days are checked every run |
 | `FULL_SWEEP_DAYS` | 6 | quiet accounts are checked once every this many days |
+| `NEW_ACCOUNT_DAYS` | 14 | how far back an account newly added to `accounts.txt` is fetched, once |
 | `APIFY_ACTOR` | apify~instagram-post-scraper | which Apify scraper to use |
 
 ## Files
@@ -157,13 +159,16 @@ Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
 run.py                 fetch + AI reading (step 1-2)
 digest.py              writes the weekly digest
 selftest.py            offline test, no keys needed
-accounts.txt           all 130 handles from the sheet
-accounts_start_here.txt  the 30 start-here handles
+selftest_site.js       offline test of the website logic (run by selftest.py when Node.js is installed)
+accounts.txt           all handles (144)
+accounts_start_here.txt  the 37 start-here handles
 eventsbot/fetch.py     Apify calls, turns scraper output into posts
 eventsbot/extract.py   the AI prompt + checks (tune RULES here)
 eventsbot/dedupe.py    merges the same event posted by several accounts
 eventsbot/digest.py    the digest layout
 export.py              writes docs/events.json for the website
+docs/                  the website (GitHub Pages); settings in docs/config.js
+.github/workflows/update.yml  runs the bot on GitHub every 2 days and publishes docs/events.json
 CLAUDE.md              project notes for Claude Code
 BUILD_BRIEF.md         what Claude Code should build next (daily GitHub job + website)
 data/events.sqlite     your database (created on first run)

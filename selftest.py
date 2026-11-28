@@ -5,7 +5,10 @@
 Feeds fake scraper results and fake AI answers through the whole pipeline
 (storage, sanity checks, duplicate merging, digest) and checks the output.
 """
+import argparse
 import json
+import shutil
+import subprocess
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -79,6 +82,12 @@ FAKE_ANSWERS = {
     "5": {"is_event_post": True, "events": [
         {"title": "LauzHack hackathon", "date": None, "venue": None, "confidence": 0.3, "summary": "Date TBA"}]},
 }
+
+
+# The fields docs/app.js reads from events.json (BUILD_BRIEF.md, "Data contract")
+EVENT_KEYS = {"id", "title", "date", "start_time", "end_date", "venue", "price", "is_free", "open_to", "category",
+              "summary", "organizer", "also_posted_by", "post_url", "unconfirmed", "unconfirmed_reason"}
+ORG_KEYS = {"handle", "name", "campus", "instagram"}
 
 
 def fake_model(images, prompt, model=None):
@@ -159,12 +168,52 @@ def main():
     evs = data["events"]
     check(evs and all(e["date"] for e in evs), f"{len(evs)} dated upcoming events exported")
     fondue = next(e for e in evs if e["title"] == "Fondue night")
-    check(fondue["organizer"]["name"] == "ESN EPFL (exchange students)" and fondue["organizer"]["campus"],
-          "organizer shown with its real name and campus")
+    check(fondue["organizer"]["name"] == "ESN EPFL" and fondue["organizer"]["campus"] == "EPFL + UNIL",
+          "organizer shown with its short name (no description in brackets) and campus")
+    check(export.short_name("Satellite (campus bar)") == "Satellite" and export.short_name("UNIL (official)") == "UNIL"
+          and export.short_name("Coaching") == "Coaching" and export.short_name("(x)") == "(x)",
+          "'Satellite (campus bar)' -> 'Satellite', 'UNIL (official)' -> 'UNIL'")
+
+    print("Campus of accounts not in accounts.txt (collab posts)")
+    info = fetch.load_account_info(config.ROOT / "accounts.txt")
+    g = export.guess_campus
+    check(g("agepoly", info) == "EPFL" and g("fbm_unil", info) == "UNIL" and g("transition_ecologique_unil", info) == "UNIL"
+          and g("xyz_epfl_unil", info) == "EPFL + UNIL", "known accounts from accounts.txt; others from 'epfl'/'unil' in the handle")
+    check(g("shaag.ch", info, ["barsatellite"]) == "EPFL" and g("shaag.ch", info, ["barsatellite", "grange_unil"]) == "EPFL + UNIL"
+          and g("shaag.ch", info) == "", "else from the accounts that also posted it; else unknown ('')")
+    c3 = db.connect(":memory:")
+    for owner, also in (("fbm_unil", ""), ("shaag.ch", "barsatellite"), ("someone", "")):
+        c3.execute("INSERT INTO events(post_id, owner, post_url, title, date, needs_check, also_posted_by, created_at) "
+                   "VALUES (?, ?, 'https://www.instagram.com/p/X/', ?, ?, 0, ?, '')",
+                   (owner, owner, f"Event by {owner}", FRI.isoformat(), also))
+    camp = {e["organizer"]["handle"]: e["organizer"]["campus"] for e in export.build(c3, today=THU)["events"]}
+    check(camp == {"fbm_unil": "UNIL", "shaag.ch": "EPFL", "someone": ""},
+          "events.json: guessed campus filled in (the website shows unknown ones under both EPFL and UNIL)")
     check(any(e["unconfirmed"] for e in evs) and any(e["end_date"] for e in evs),
           "unconfirmed flag and end dates carried over")
     check([e["date"] for e in evs] == sorted(e["date"] for e in evs), "events sorted by date")
     json.dumps(data)
+
+    print("Website")
+    check(set(data) == {"generated_at", "timezone", "events"} and all(set(e) == EVENT_KEYS for e in evs)
+          and all(set(e["organizer"]) == ORG_KEYS for e in evs),
+          "events.json has exactly the fields the website reads (BUILD_BRIEF data contract)")
+    site_files = ["index.html", "style.css", "app.js", "config.js"]
+    check(all((config.SITE_DIR / f).exists() for f in site_files), "website files present in docs/")
+    size = sum((config.SITE_DIR / f).stat().st_size for f in site_files)
+    check(size < 60_000, f"website stays small ({size / 1024:.0f} KB, limit 60)")
+    html = (config.SITE_DIR / "index.html").read_text(encoding="utf-8")
+    cfg = (config.SITE_DIR / "config.js").read_text(encoding="utf-8")
+    check(all(f in html for f in site_files[1:]) and all(f"{k}:" in cfg for k in ("name", "instagram", "reportUrl", "goatcounter")),
+          "index.html loads its files; config.js has its 4 settings")
+    node = shutil.which("node")
+    if node:
+        r = subprocess.run([node, str(config.ROOT / "selftest_site.js"), str(config.SITE_DIR / "app.js")],
+                           capture_output=True, text=True, encoding="utf-8")
+        check(r.returncode == 0, "website logic: Lausanne dates, grouping, filters, calendar file (selftest_site.js)"
+              + ("" if r.returncode == 0 else "\n" + r.stdout + r.stderr))
+    else:
+        print("  skip website logic test (Node.js not installed)")
 
     print("Choosing the model / bad answers")
     calls = []
@@ -206,11 +255,59 @@ def main():
     check(len(b) == 1 and b[0][1] == hs and full, "first run fetches every account")
     db.set_meta(c2, "last_fetch_at", "2026-12-08T06:00:00+00:00")
     db.set_meta(c2, "last_full_fetch_at", "2026-12-06T06:00:00+00:00")
+    run.remember_accounts(c2, hs)
     b, full = run.plan_fetch(c2, hs, now)
     check(len(b) == 1 and b[0][1] == ["agepoly"] and not full, "normal run: only accounts that posted recently")
     db.set_meta(c2, "last_full_fetch_at", "2026-12-03T06:00:00+00:00")
     b, full = run.plan_fetch(c2, hs, now)
     check(len(b) == 2 and b[1][1] == ["barsatellite", "clicepfl"] and full, "every 6 days: quiet accounts too")
+
+    print("New accounts in accounts.txt")
+    db.set_meta(c2, "last_full_fetch_at", "2026-12-06T06:00:00+00:00")
+    b, full = run.plan_fetch(c2, hs + ["polyjapan", "Zelig.Unil"], now)
+    check([x[1] for x in b] == [["agepoly"], ["polyjapan", "Zelig.Unil"]] and not full
+          and b[1][2] == now - timedelta(days=config.NEW_ACCOUNT_DAYS),
+          f"never-fetched accounts get their own batch of the last {config.NEW_ACCOUNT_DAYS} days (no waiting for the weekly check)")
+    b, _ = run.plan_fetch(c2, ["clicepfl", "polyjapan"], now, full_list=False)
+    check([x[1] for x in b] == [["clicepfl"], ["polyjapan"]], "same with --start-here / another accounts file")
+    c5 = db.connect(":memory:")                       # a database from before known accounts were tracked
+    db.insert_post(c5, {"id": "p", "owner": "AGEPoly", "url": "", "posted_at": "2026-12-01T10:00:00+00:00",
+                        "caption": "", "image_urls": [], "location": None})
+    db.set_meta(c5, "last_fetch_at", "2026-12-08T06:00:00+00:00")
+    check(run.known_accounts(c5) == {"agepoly"} and run.known_accounts(db.connect(":memory:")) == set(),
+          "older database: accounts it has posts from count as known; a new database knows none")
+
+    calls, fail = [], []
+    real_scraper = fetch.run_scraper
+
+    def fake_scraper(handles, since, max_items=None):
+        calls.append((list(handles), since))
+        if fail:
+            raise fetch.FetchError("Apify is down")
+        return []
+    fetch.run_scraper = fake_scraper
+    try:
+        c4 = db.connect(":memory:")
+        acc = tmp / "accounts_test.txt"
+        args = argparse.Namespace(start_here=False, accounts=str(acc), days=None)
+        acc.write_text("agepoly\nbarsatellite\n", encoding="utf-8")
+        run.do_fetch(c4, args)
+        check(json.loads(db.get_meta(c4, "known_accounts")) == ["agepoly", "barsatellite"],
+              "known accounts kept in the meta table after a fetch")
+        acc.write_text("agepoly\nbarsatellite\nPolyJapan\n", encoding="utf-8")
+        fail.append(1)
+        run.do_fetch(c4, args)
+        check(calls[-1][0] == ["PolyJapan"] and "polyjapan" not in json.loads(db.get_meta(c4, "known_accounts")),
+              "a failed fetch doesn't mark the account as known (it's tried again next run)")
+        fail.clear()
+        run.do_fetch(c4, args)
+        since = datetime.strptime(calls[-1][1], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        age = datetime.now(timezone.utc) - since
+        check(calls[-1][0] == ["PolyJapan"] and timedelta(days=13.9) < age < timedelta(days=14.1)
+              and "polyjapan" in json.loads(db.get_meta(c4, "known_accounts")),
+              "run.py: new account fetched for 14 days, then remembered")
+    finally:
+        fetch.run_scraper = real_scraper
 
     print(f"\nAll good. Sample digest written to {res['files'][0]}\n")
     print(cap)
