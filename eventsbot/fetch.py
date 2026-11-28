@@ -89,19 +89,40 @@ def run_scraper(handles, newer_than_iso, posts_per_account=None, max_items=None,
     return r.json()
 
 
+def _handle_from_url(url):
+    if "instagram.com/" not in (url or ""):
+        return ""
+    return url.split("instagram.com/", 1)[1].strip("/").split("/")[0].split("?")[0]
+
+
 def account_error(item):
-    """For an error row of the scraper: (handle, kind), else None. kind is 'not_found' ("Profile does not
-    exist") or 'empty' ("Empty or private data for provided input": a private account, or a public one
-    with no posts in the asked period; the scraper doesn't tell these apart)."""
+    """For an error row of the scraper: (handle, kind), else None. kind is
+    'not_found' ("Profile does not exist"), 'private' ("Restricted access ... The account is private"),
+    'blocked' (the scraper's request was blocked: says nothing about the account), or
+    'empty' ("Empty or private data for provided input": a private account, or a public one with no
+    posts in the asked period; the scraper doesn't tell these apart)."""
     if not isinstance(item, dict) or not item.get("error"):
         return None
-    handle = item.get("username") or ""
-    url = item.get("inputUrl") or item.get("url") or ""
-    if not handle and "instagram.com/" in url:
-        handle = url.split("instagram.com/", 1)[1].strip("/").split("/")[0].split("?")[0]
+    # a "private" row names the account in 'username'; its url is a post's url
+    handle = item.get("username") or _handle_from_url(item.get("inputUrl") or item.get("url"))
     if not handle:
         return None
-    return handle.lstrip("@"), ("not_found" if item.get("error") == "not_found" else "empty")
+    err, desc = item.get("error"), (item.get("errorDescription") or "").lower()
+    if err == "not_found":
+        kind = "not_found"
+    elif err == "restricted_page" or "account is private" in desc:
+        kind = "private"
+    elif item.get("requestErrorMessages"):
+        kind = "blocked"
+    else:
+        kind = "empty"
+    return handle.lstrip("@"), kind
+
+
+def asked_account(item):
+    """The account a post was fetched for. Not always its owner: an account's latest post is often a
+    collab post owned by another account."""
+    return (_handle_from_url(item.get("inputUrl")) or item.get("ownerUsername") or "").lower()
 
 
 def normalize(item):

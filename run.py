@@ -62,40 +62,73 @@ def hidden_accounts(con):
 
 
 def recheck_due(check, now):
+    if check["seen"] == "private" and "how" not in check:
+        return True     # marked by the first version (28 Nov), which mistook collab posts for missing ones
     return now - datetime.fromisoformat(check["at"]) >= timedelta(days=config.PRIVATE_RECHECK_DAYS)
 
 
-def check_accounts(con, now, empty, not_found, due):
-    """Find out which accounts are private. For a private account the scraper answers "Empty or private
-    data", but it says the same for a public account with no posts in the asked period. So accounts that
-    came back empty (and that we have no posts from) are asked once more without a date limit, for 1 post
-    each: still nothing means private (or no public posts). An account found public isn't asked again for
-    PRIVATE_RECHECK_DAYS days; private ones (due) are re-checked after that long."""
-    checks, stamp = account_checks(con), now.isoformat()
-    for h in not_found:
-        checks[h] = {"seen": "not_found", "at": stamp}
-    have_posts = {r[0].lower() for r in con.execute("SELECT DISTINCT owner FROM posts WHERE owner IS NOT NULL")}
-    recently_public = {h for h, c in checks.items() if c["seen"] == "public" and not recheck_due(c, now)}
-    probe = sorted((set(empty) - have_posts - recently_public - set(not_found)) | {h.lower() for h in due})
-    if probe:
-        print(f"    {len(probe)} account(s) showed nothing: checking which are private (1 row each)...")
-        try:
-            items = fetch.run_scraper(probe, None, posts_per_account=1, max_items=len(probe), skip_pinned=False)
-        except fetch.FetchError as e:
-            print(f"    Apify problem, they'll be checked next time: {e}")
-            items = None
-        if items is not None:
-            public = {(p["owner"] or "").lower() for it in items if (p := fetch.normalize(it))}
-            missing = {err[0].lower() for it in items if (err := fetch.account_error(it)) and err[1] == "not_found"}
-            back = [h for h in probe if h in public and checks.get(h, {}).get("seen", "public") != "public"]
-            for h in probe:
-                checks[h] = {"seen": "public" if h in public else "not_found" if h in missing else "private", "at": stamp}
-            # private ones count as known (no new-account fetch again); one that became public is
-            # treated as new, so its recent posts get fetched on the next run
-            remember_accounts(con, [h for h in probe if h not in public], forget=back)
-            if back:
-                print(f"    Visible again, fetched next run: {', '.join('@' + h for h in back)}")
+# what an answer means, strongest first: (seen, how)
+_VERDICT = {"private": ("private", "restricted"), "not_found": ("not_found", "not_found"),
+            "public": ("public", "post"), "empty": ("private", "empty")}
+_RANK = {"private": 3, "not_found": 3, "public": 2, "empty": 1}
+
+
+def save_verdicts(con, verdicts, now):
+    """verdicts: {handle: 'public' | 'private' | 'not_found' | 'empty'}. Returns the accounts that were
+    hidden and are visible again (they are forgotten as known, so they get the new-account fetch)."""
+    checks, stamp, back = account_checks(con), now.isoformat(), []
+    for h, v in verdicts.items():
+        seen, how = _VERDICT[v]
+        if seen == "public" and checks.get(h, {}).get("seen", "public") != "public":
+            back.append(h)
+        checks[h] = {"seen": seen, "how": how, "at": stamp}
     db.set_meta(con, "account_checks", json.dumps(checks, sort_keys=True))
+    remember_accounts(con, [h for h, v in verdicts.items() if v != "public"], forget=back)  # private = known
+    return back
+
+
+def probe_accounts(con, probe, now):
+    """Is an account private? For a private account the scraper often answers "Empty or private data", but
+    it says the same for a public account with no posts in the asked period. So the account is asked once
+    more, with no date limit, for its latest post (pinned ones allowed):
+      a post fetched for this account -> public (matched by inputUrl: the post can be a collab post owned
+      by someone else) / "The account is private" -> private (even if a collab post came back) /
+      "Empty or private data" -> private, or no public posts / "Profile does not exist" -> not found /
+      a blocked request or no answer -> unknown, asked again next time."""
+    if not probe:
+        return []
+    print(f"    Checking {len(probe)} account(s) that showed nothing: private or just quiet? (1 row each)")
+    try:
+        items = fetch.run_scraper(probe, None, posts_per_account=1, max_items=3 * len(probe), skip_pinned=False)
+    except fetch.FetchError as e:
+        print(f"    Apify problem, they'll be checked next time: {e}")
+        return []
+    asked, verdicts = set(probe), {}
+    for it in items:
+        err = fetch.account_error(it)
+        h, v = (err[0].lower(), err[1]) if err else (fetch.asked_account(it), "public")
+        if h in asked and v in _RANK and _RANK[v] > _RANK.get(verdicts.get(h), 0):
+            verdicts[h] = v
+    back = save_verdicts(con, verdicts, now)
+    unknown = sorted(asked - set(verdicts))
+    if back:
+        print(f"    Visible again (their last {config.NEW_ACCOUNT_DAYS} days are fetched): "
+              + ", ".join("@" + h for h in back))
+    if unknown:
+        print(f"    No clear answer (request blocked or no reply), asked again next run: "
+              + ", ".join("@" + h for h in unknown))
+    return back
+
+
+def check_accounts(con, now, answers):
+    """After the fetch. answers: {handle: kind of error row} for the accounts that came back with no
+    posts. 'Profile does not exist' and 'The account is private' are clear; the empty ones we have no
+    posts from (and didn't find public in the last PRIVATE_RECHECK_DAYS days) get the extra check."""
+    clear = {h: k for h, k in answers.items() if k in ("private", "not_found")}
+    save_verdicts(con, clear, now)
+    have_posts = {r[0].lower() for r in con.execute("SELECT DISTINCT owner FROM posts WHERE owner IS NOT NULL")}
+    recently_public = {h for h, c in account_checks(con).items() if c["seen"] == "public" and not recheck_due(c, now)}
+    probe_accounts(con, sorted(set(answers) - set(clear) - have_posts - recently_public), now)
 
 
 def hidden_report(con, handles):
@@ -163,11 +196,15 @@ def do_fetch(con, args):
     # a "full" run covers the whole default list; --start-here or another file never counts as one
     full_list = (not args.start_here) and Path(path).resolve() == (config.ROOT / "accounts.txt").resolve()
     hidden = hidden_accounts(con)            # private / not found: skipped, re-checked every 30 days
-    due = [h for h in handles if h.lower() in hidden and recheck_due(hidden[h.lower()], now)]
+    due = [h.lower() for h in handles if h.lower() in hidden and recheck_due(hidden[h.lower()], now)]
+    if due:                                  # first, so the ones visible again are fetched in this run
+        print(f"1/3 Re-checking {len(due)} private / not-found account(s)...")
+        probe_accounts(con, due, now)
+        hidden = hidden_accounts(con)
     batches, full = plan_fetch(con, [h for h in handles if h.lower() not in hidden], now,
                                days=args.days, full_list=full_list)
     ok = True
-    empty, not_found = set(), set()
+    answers = {}                             # accounts that came back without posts: kind of answer
     for label, hs, since in batches:
         max_posts = min(config.MAX_POSTS_PER_RUN, len(hs) * config.POSTS_PER_ACCOUNT)
         print(f"1/3 Fetching posts since {since:%Y-%m-%d %H:%M} UTC from {label} "
@@ -181,12 +218,15 @@ def do_fetch(con, args):
         new = sum(1 for it in items if (p := fetch.normalize(it)) and db.insert_post(con, p))
         print(f"    {len(items)} rows returned, {new} new post(s).")
         remember_accounts(con, hs)
+        asked = {h.lower() for h in hs}
         for it in items:
-            if err := fetch.account_error(it):
-                (not_found if err[1] == "not_found" else empty).add(err[0].lower())
+            if (err := fetch.account_error(it)) and err[0].lower() in asked:
+                h, kind = err[0].lower(), err[1]
+                if kind in ("private", "not_found") or h not in answers:
+                    answers[h] = kind
     if not batches and not due:
         print("1/3 Nothing to fetch right now.")
-    check_accounts(con, now, empty, not_found, due)
+    check_accounts(con, now, answers)
     if ok and batches:
         db.set_meta(con, "last_fetch_at", now.isoformat())
         if full:
