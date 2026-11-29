@@ -1,4 +1,6 @@
-# Accounts whose profile picture must NOT be shown on the website (they asked for it to be removed).
-# One Instagram handle per line. Lines starting with # are ignored.
+# Accounts whose profile picture must NOT be shown on the website: they asked for it to be removed, or
+# their picture is only Instagram's grey "no photo" placeholder (the site then shows their initials).
+# One Instagram handle per line. Lines starting with # are ignored; anything after the handle is a note.
 # A handle listed here is never downloaded, and logos.py deletes its picture from docs/logos/:
 # add the handle, commit, push, then run the "Download logos" workflow (or: python logos.py --tidy).
+innovationtime          # Instagram's grey placeholder, not a logo
