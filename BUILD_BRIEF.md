@@ -110,7 +110,9 @@ window.SITE = {
 - Mobile first: one column, max width 720 px, centered on desktop. Tap targets ≥ 44 px.
 - System font stack, 16 px base, generous spacing, white background, one accent color,
   light borders, rounded cards. Automatic dark mode (`prefers-color-scheme`). WCAG AA contrast.
-- No images, no flyers, no carousels, no pop-ups, no cookie banner (no cookies are used).
+- No images, no flyers, no carousels, no pop-ups, no cookie banner (no cookies are used). Only exception:
+  the organiser's profile picture (`organizer.logo`, 96 px file shown as a 32 px circle, lazy-loaded,
+  `alt=""`), else a circle with its initials, coloured from the handle.
 - If `goatcounter` is set, add GoatCounter's script (no cookies); otherwise no analytics at all.
 - Not now (only if Jean Marc asks later): month grid calendar, accounts/login, favourites, a mobile app.
 
@@ -142,7 +144,7 @@ window.SITE = {
       "category": "concert",
       "summary": "Humor and rap performance by Nathalie",
       "organizer": {"handle": "barsatellite", "name": "Satellite (campus bar)", "campus": "EPFL",
-                    "instagram": "https://www.instagram.com/barsatellite/"},
+                    "instagram": "https://www.instagram.com/barsatellite/", "logo": "logos/barsatellite.jpg"},
       "also_posted_by": [],
       "post_url": "https://www.instagram.com/p/DgNQ1uHjdyP/",
       "unconfirmed": false,
@@ -155,6 +157,8 @@ window.SITE = {
   `open_to`: everyone | students | members | unknown;
   `category`: party | concert | talk | workshop | sport | culture | food | social | career | games | other;
   `organizer.campus`: "EPFL" | "UNIL" | "EPFL + UNIL" | "" (partner accounts).
+- `logo` (in `organizer` and `also_posted_by`): only there when `docs/logos/<handle>.jpg` exists
+  (96x96 profile picture made by `logos.py`), path relative to the site.
 - The same show on several dates appears once per date (each with its own `id`).
 
 ## Done when

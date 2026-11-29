@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 import requests
 
 import export
+import logos
 import run
 from eventsbot import config, db, dedupe, digest, extract, fetch
 
@@ -201,7 +202,7 @@ def main():
 
     print("Website")
     check(set(data) == {"generated_at", "timezone", "events"} and all(set(e) == EVENT_KEYS for e in evs)
-          and all(set(e["organizer"]) == ORG_KEYS for e in evs),
+          and all(ORG_KEYS <= set(e["organizer"]) <= ORG_KEYS | {"logo"} for e in evs),
           "events.json has exactly the fields the website reads (BUILD_BRIEF data contract)")
     site_files = ["index.html", "style.css", "app.js", "config.js"]
     check(all((config.SITE_DIR / f).exists() for f in site_files), "website files present in docs/")
@@ -534,6 +535,143 @@ def main():
             out = scrape(api)
             check(isinstance(out, fetch.FetchError) and api.posts == 1 and not api.gets and not waits,
                   f"starting the run fails ({what}): FetchError, POST sent only once (a retry could bill two runs)")
+    finally:
+        fetch.session, fetch.sleep, config.APIFY_TOKEN = real_session, real_sleep, real_token
+
+    print("Profile pictures (logos.py)")
+    from PIL import Image
+
+    def picture(size, fmt="PNG", mode="RGB", color=(200, 30, 30)):
+        b = io.BytesIO()
+        Image.new(mode, size, color).save(b, fmt)
+        return b.getvalue()
+
+    def shape(p):
+        with Image.open(p) as im:
+            return im.format, im.size
+
+    class FakePictures:                                  # stands in for the picture downloads
+        def get(self, url, timeout=None):
+            r = FakeResponse(200 if "cdn.example" in url else 404)
+            r.content = picture((150, 150), fmt="JPEG") if r.status_code == 200 else b""
+            return r
+
+    def run_logos(*argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            logos.main(list(argv))
+        return buf.getvalue()
+
+    asked = []
+
+    def fake_profiles(handles):                         # rows as the real profile scraper returns them
+        asked.append(list(handles))
+        rows = []
+        for h in handles:
+            if h == "typo_club":
+                rows.append({"url": f"https://www.instagram.com/{h}", "username": h, "error": "not_found",
+                             "errorDescription": "Profile does not exist"})
+            elif h == "nopic":
+                rows.append({"username": h, "inputUrl": f"https://www.instagram.com/{h}", "private": False})
+            elif h != "silentclub":                       # silentclub: no row at all
+                rows.append({"username": h, "inputUrl": f"https://www.instagram.com/{h}", "private": h == "privclub",
+                             "profilePicUrlHD": f"https://cdn.example/{h}_hd.jpg",
+                             "profilePicUrl": f"https://cdn.example/{h}.jpg", "biography": "not kept"})
+        return rows, {"id": "run9", "usageTotalUsd": 0.0123}
+
+    ld = tmp / "logos"
+    ld.mkdir()
+    saved_attrs = (config.LOGO_DIR, logos.ACCOUNTS, logos.OPTOUT, logos.run_profiles, logos.http, logos.sleep)
+    config.LOGO_DIR, logos.ACCOUNTS, logos.OPTOUT = ld, tmp / "logo_accounts.txt", tmp / "logos_optout.txt"
+    logos.run_profiles, logos.http, logos.sleep = fake_profiles, FakePictures(), lambda s: None
+    try:
+        logos.ACCOUNTS.write_text("agepoly\nbarsatellite\nClicEPFL\ngrange_unil\nlauzhack\nnewclub\nprivclub\n"
+                                  "typo_club\nsilentclub\nnopic\n", encoding="utf-8")
+        logos.OPTOUT.write_text("# asked us to remove it\n@lauzhack\n", encoding="utf-8")
+        mine = picture((96, 96), fmt="JPEG", color=(10, 120, 10))           # added by hand, already 96x96
+        (ld / "agepoly.jpg").write_bytes(mine)
+        (ld / "barsatellite.png").write_bytes(picture((300, 200), mode="RGBA", color=(0, 0, 255, 0)))
+        (ld / "ClicEPFL.webp").write_bytes(picture((500, 500), fmt="WEBP"))
+        (ld / "grange_unil.jpg").write_bytes(picture((200, 300), fmt="JPEG"))
+        (ld / "lauzhack.jpg").write_bytes(mine)
+        (ld / "notes.txt").write_text("not a picture", encoding="utf-8")
+
+        out = run_logos("--tidy")
+        check(not asked, "--tidy makes no Apify call")
+        check(shape(ld / "barsatellite.jpg") == ("JPEG", (96, 96)) and not (ld / "barsatellite.png").exists()
+              and shape(ld / "grange_unil.jpg") == ("JPEG", (96, 96)),
+              "--tidy: a dropped .png (300x200) and a big .jpg become <handle>.jpg, 96x96 JPEG")
+        with Image.open(ld / "barsatellite.jpg") as im:
+            check(min(im.getpixel((48, 48))) > 240, "--tidy: transparent parts of a .png come out white")
+        names = {p.name for p in ld.iterdir()}
+        check("clicepfl.jpg" in names and "ClicEPFL.webp" not in names and shape(ld / "clicepfl.jpg")[1] == (96, 96),
+              "--tidy: a .webp named with capitals becomes <handle in lower case>.jpg")
+        check((ld / "agepoly.jpg").read_bytes() == mine, "--tidy leaves a picture already at 96x96 JPEG as it is")
+        check(not (ld / "lauzhack.jpg").exists() and "@lauzhack" in out,
+              "logos_optout.txt: the picture of an account in it is deleted")
+        check((ld / "notes.txt").exists(), "--tidy ignores files that aren't pictures")
+        before = {p.name: p.read_bytes() for p in ld.iterdir()}
+        out = run_logos("--tidy")
+        check({p.name: p.read_bytes() for p in ld.iterdir()} == before and "Converted" not in out,
+              "--tidy a second time changes nothing (the workflow then has nothing to commit)")
+        (ld / "dup.png").write_bytes(picture((50, 50)))
+        (ld / "dup.webp").write_bytes(picture((50, 50), fmt="WEBP"))
+        out = run_logos("--tidy")
+        check((ld / "dup.png").exists() and (ld / "dup.webp").exists() and not (ld / "dup.jpg").exists()
+              and "keep only one" in out, "two pictures dropped for one account: neither is touched, it says so")
+        (ld / "dup.png").unlink()
+        (ld / "dup.webp").unlink()
+
+        out = run_logos()
+        check(asked == [["newclub", "privclub", "typo_club", "silentclub", "nopic"]],
+              "Apify is only asked about accounts with no picture yet, never about opted-out ones")
+        check(shape(ld / "newclub.jpg") == ("JPEG", (96, 96)) and shape(ld / "privclub.jpg") == ("JPEG", (96, 96))
+              and "1 of them from private accounts" in out, "pictures saved as 96x96 JPEG, private accounts included")
+        check((ld / "agepoly.jpg").read_bytes() == mine, "a picture added by hand is never overwritten")
+        check(not logos.save_new(ld / "agepoly.jpg", b"new") and (ld / "agepoly.jpg").read_bytes() == mine,
+              "save_new() refuses to replace an existing file")
+        check({p.name for p in ld.iterdir()} == {"agepoly.jpg", "barsatellite.jpg", "clicepfl.jpg", "grange_unil.jpg",
+                                                  "newclub.jpg", "privclub.jpg", "notes.txt"}
+              and not any(b"cdn.example" in p.read_bytes() or b"instagram" in p.read_bytes() for p in ld.iterdir()),
+              "only <handle>.jpg pictures are written: no Instagram links stored anywhere")
+        check("@typo_club: not found" in out and "@silentclub: no answer" in out and "@nopic: no profile picture" in out
+              and "$0.0123" in out, "end of run: accounts that got no picture (and why), and the run's cost")
+        n = len(asked)
+        run_logos()
+        check(asked[n:] == [["typo_club", "silentclub", "nopic"]], "the next run only asks about the ones still missing")
+
+        data = export.build(con, today=THU - timedelta(days=1))
+        orgs = [e["organizer"] for e in data["events"]] + [a for e in data["events"] for a in e["also_posted_by"]]
+        logo = {o["handle"]: o.get("logo") for o in orgs}
+        check(logo["grange_unil"] == "logos/grange_unil.jpg" and logo["agepoly"] == "logos/agepoly.jpg"
+              and logo["esn_epfl_unil"] is None
+              and all(("logo" in o) == (ld / f"{o['handle'].lower()}.jpg").exists() for o in orgs),
+              "export.py: organizer gets \"logo\": \"logos/<handle>.jpg\" only when that file exists")
+    finally:
+        (config.LOGO_DIR, logos.ACCOUNTS, logos.OPTOUT, logos.run_profiles, logos.http, logos.sleep) = saved_attrs
+
+    class RecordingApi(FakeApi):                         # the real run_profiles(), on the fake Apify of above
+        def post(self, url, **kw):
+            self.sent = (url, kw.get("json"), kw.get("params"))
+            return super().post(url, **kw)
+    fetch.sleep, config.APIFY_TOKEN = waits.append, "fake-token"
+    try:
+        api = RecordingApi([502])
+        fetch.session = api
+        waits.clear()
+        rows, _ = logos.run_profiles(["agepoly", "barsatellite"])
+        check(api.sent[0].endswith("/acts/apify~instagram-profile-scraper/runs")
+              and api.sent[1] == {"usernames": ["agepoly", "barsatellite"]} and api.sent[2] == {"maxItems": 2}
+              and rows == [{"id": "p1"}] and api.posts == 1 and waits == [5],
+              "logos.py: profile scraper asked with 'usernames', maxItems = accounts asked; 502 retried by fetch's helper")
+        api = RecordingApi(start=502)
+        fetch.session = api
+        try:
+            logos.run_profiles(["agepoly"])
+            started = None
+        except fetch.FetchError as e:
+            started = e
+        check(started and api.posts == 1 and not api.gets, "logos.py: a failed start is not retried (no second billed run)")
     finally:
         fetch.session, fetch.sleep, config.APIFY_TOKEN = real_session, real_sleep, real_token
 

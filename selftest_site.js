@@ -66,6 +66,23 @@ ok(L.orgLabel({ name: "UNIL", campus: "UNIL" }) === "UNIL" && L.orgLabel({ name:
    "organizer line: campus left out when the name already says it ('UNIL · UNIL' -> 'UNIL')");
 ok(L.catOf({ category: "concert" }) === "concert" && L.catOf({ category: "weird" }) === "other", "unknown category shown as Other");
 
+// organiser picture, or its initials on a colour from the handle
+ok(L.initials("AGEPoly", "agepoly") === "AG" && L.initials("Culture UNIL", "culture_unil") === "CU"
+   && L.initials("Balélec", "festival_balelec") === "BA" && L.initials("", "shaag.ch") === "SC" && L.initials("", "") === "?",
+   "initials: first letters of the first two words, else the first two letters; the handle if there's no name");
+ok(L.avatarHue("agepoly") === 226 && L.avatarHue("AGEPoly") === 226 && L.avatarHue("barsatellite") === 275,
+   "colour from the handle never changes (pinned values; case doesn't matter)");
+const hues = ["agepoly", "barsatellite", "clicepfl", "culture_unil", "grange_unil", "lauzhack"].map(L.avatarHue);
+ok(hues.every(h => Number.isInteger(h) && h >= 0 && h < 360) && new Set(hues).size >= 5, "different clubs get different colours");
+const noLogo = L.avatar({ handle: "culture_unil", name: "Culture UNIL" });
+ok(!noLogo.includes("<img") && noLogo.includes(">CU<") && noLogo.includes(`--h:${L.avatarHue("culture_unil")}`)
+   && noLogo.includes('aria-hidden="true"'), "no logo: a coloured circle with the initials");
+const withLogo = L.avatar({ handle: "agepoly", name: "AGEPoly", logo: "logos/agepoly.jpg" });
+ok(withLogo.startsWith("<img") && withLogo.includes('src="logos/agepoly.jpg"') && withLogo.includes('alt=""')
+   && withLogo.includes('loading="lazy"') && withLogo.includes('data-i="AG"'), "logo: lazy <img> with empty alt (initials kept for a failed load)");
+ok(["https://evil.example/a.jpg", 'logos/a.jpg" onerror="x', "logos/../a.jpg", "javascript:alert(1)"]
+   .every(bad => !L.avatar({ handle: "x", name: "X", logo: bad }).includes("<img")), "a logo path not under logos/ is ignored");
+
 const BS = String.fromCharCode(92);  // one backslash
 const base = { id: 42, title: `Concert, live; ${BS} "A"`, venue: "Satellite", price: "Free", summary: "Line1\nLine2",
                organizer: { name: "Satellite" }, post_url: "https://www.instagram.com/p/X/" };

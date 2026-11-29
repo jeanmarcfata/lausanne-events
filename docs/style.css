@@ -230,7 +230,21 @@ main { min-height: 40vh; padding-bottom: 8px; }
   background: var(--free-bg); color: var(--free-fg);
   font-size: 0.8rem; font-weight: 700; line-height: 1.6;
 }
-.ev-org { margin: 3px 0 0; color: var(--muted); font-size: 0.86rem; }
+.ev-org { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; color: var(--muted); font-size: 0.86rem; }
+.ev-org > span:last-child { min-width: 0; }
+/* organiser picture (docs/logos/, 96 px files shown at 32 px), or its initials on a colour from the handle */
+.avatar {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  object-fit: cover; background: var(--soft); box-shadow: 0 0 0 1px var(--line);
+}
+.avatar.initials {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: hsl(var(--h) 60% 90%); color: hsl(var(--h) 55% 27%); box-shadow: none;
+  font-size: 0.72rem; font-weight: 750; letter-spacing: 0.02em; line-height: 1;
+}
+@media (prefers-color-scheme: dark) {
+  .avatar.initials { background: hsl(var(--h) 30% 25%); color: hsl(var(--h) 70% 84%); }
+}
 
 .ev-details { padding: 0 16px 16px; }
 .ev-details p { margin: 0 0 10px; }

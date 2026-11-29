@@ -86,6 +86,28 @@
     const said = campus && campus.split(" + ").every(c => new RegExp(`\\b${c}\\b`, "i").test(name));
     return campus && !said ? `${name} · ${campus}` : name;
   }
+  // The organiser's round picture: docs/logos/<handle>.jpg when export.py found one, else a circle with
+  // the club's initials, coloured from the handle (so a club always keeps the same colour).
+  function initials(name, handle) {
+    const words = String(name || handle || "").match(/[\p{L}\p{N}]+/gu) || [];
+    const chars = words.length > 1 ? [Array.from(words[0])[0], Array.from(words[1])[0]]
+                                   : Array.from(words[0] || "?").slice(0, 2);
+    return chars.join("").toUpperCase();
+  }
+  function avatarHue(handle) {          // FNV-1a hash of the handle -> 0..359. Don't change: colours would move.
+    let h = 2166136261;
+    for (const ch of String(handle || "").toLowerCase()) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+    return (h >>> 0) % 360;
+  }
+  function initialsBadge(ini, hue) {
+    return `<span class="avatar initials" style="--h:${Number(hue) || 0}" aria-hidden="true">${esc(ini)}</span>`;
+  }
+  function avatar(o) {
+    const ini = initials(o.name, o.handle), hue = avatarHue(o.handle || o.name);
+    if (!/^logos\/[a-z0-9._]+\.jpg$/.test(o.logo || "")) return initialsBadge(ini, hue);
+    return `<img class="avatar" src="${o.logo}" alt="" width="32" height="32" loading="lazy" decoding="async" ` +
+           `data-i="${esc(ini)}" data-h="${hue}">`;
+  }
   function summaryText(n, free, view) {
     const when = VIEW_WORDS[view] || "";
     if (!n) return `No events ${when}`;
@@ -161,7 +183,7 @@
 
   // Exposed for testing with Node (selftest_site.js); the page itself doesn't use it.
   const logic = { zurichToday, addDays, dayLabel, shownOn, isQuiet, groupEvents, shortVenue, campusMatch, catOf,
-                  orgLabel, summaryText, ago, icsText, esc, safeUrl, norm };
+                  orgLabel, initials, avatarHue, avatar, summaryText, ago, icsText, esc, safeUrl, norm };
   if (typeof module !== "undefined" && module.exports) { module.exports = logic; return; }
 
   // ---------- the page
@@ -228,7 +250,7 @@
       <div class="ev-tags">${tags.join("")}</div>
       <h3 class="ev-title"><button type="button" class="ev-toggle" aria-expanded="${open}" aria-controls="d-${e.id}"><span>${esc(e.title)}</span></button></h3>
       ${where ? `<p class="ev-where">${where}</p>` : ""}
-      <p class="ev-org">${esc(orgLabel(org))}</p>
+      <p class="ev-org">${avatar(org)}<span>${esc(orgLabel(org))}</span></p>
     </div>
   </div>
   <div class="ev-details" id="d-${e.id}"${open ? "" : " hidden"}>
@@ -414,6 +436,10 @@
       if (ev.target.closest("a") || ev.target.closest(".ev-details")) return;
       toggle(art);
     });
+    list.addEventListener("error", ev => {               // a picture that won't load: the initials instead
+      const img = ev.target;
+      if (img.tagName === "IMG" && img.classList.contains("avatar")) img.outerHTML = initialsBadge(img.dataset.i, img.dataset.h);
+    }, true);
     window.addEventListener("hashchange", openFromHash);
     document.addEventListener("visibilitychange", () => {   // page left open past midnight
       if (!document.hidden && zurichToday() !== today) { today = zurichToday(); render(); }
@@ -456,6 +482,11 @@
     }
     if (SITE.instagram) links.push(`<a href="${safeUrl(SITE.instagram)}" target="_blank" rel="noopener">Follow us on Instagram</a>`);
     $("foot-links").innerHTML = links.join(" · ");
+    const removal = SITE.reportUrl || SITE.instagram;    // where an association asks for its logo to go
+    if (removal) {
+      $("foot-logos").innerHTML = `Logos belong to their associations. Want yours removed? ` +
+        `<a href="${safeUrl(removal, true)}" target="_blank" rel="noopener">Tell us</a>`;
+    }
     if (/^[a-z0-9-]+$/i.test(SITE.goatcounter)) {          // privacy-friendly visit counter, no cookies
       const s = document.createElement("script");
       s.async = true;

@@ -123,6 +123,17 @@ Or just add/remove lines in `accounts.txt`.
 `C:\Users\YOU\Documents\lausanne-events-bot\.venv\Scripts\python.exe`, Arguments: `run.py`,
 Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
 
+### Logos (the round profile pictures on the website)
+Each event card shows the organiser's Instagram profile picture (96 px, in `docs/logos/<handle>.jpg`), or a
+coloured circle with its initials when there's none. They are downloaded once, by hand, never on a schedule:
+GitHub → Actions → **Download logos** → **Run workflow** (or `gh workflow run logos.yml`). It only asks Apify
+about accounts that have no picture yet (about 0.26 cents each) and never replaces a file already there.
+- **Your own picture:** put it in `docs/logos/` named `<handle>.jpg`, `.png` or `.webp` (any size), run
+  `python logos.py --tidy` (turns it into a 96×96 `.jpg`, no Apify), commit and push.
+- **An association wants its logo removed:** add its handle to `logos_optout.txt`, commit, push, and run
+  the workflow (or `python logos.py --tidy`): the picture is deleted and never downloaded again.
+- The website shows a new picture after the next "Update events" run (that's when `events.json` learns of it).
+
 ---
 
 ## Cost and limits
@@ -180,8 +191,11 @@ eventsbot/extract.py   the AI prompt + checks (tune RULES here)
 eventsbot/dedupe.py    merges the same event posted by several accounts
 eventsbot/digest.py    the digest layout
 export.py              writes docs/events.json for the website
+logos.py               downloads the profile pictures into docs/logos/ (--tidy: converts yours)
+logos_optout.txt       accounts whose picture must not be shown
 docs/                  the website (GitHub Pages); settings in docs/config.js
 .github/workflows/update.yml  runs the bot on GitHub every 2 days and publishes docs/events.json
+.github/workflows/logos.yml   "Download logos": manual only, downloads the missing profile pictures
 CLAUDE.md              project notes for Claude Code
 BUILD_BRIEF.md         what Claude Code should build next (daily GitHub job + website)
 data/events.sqlite     your database (created on first run)

@@ -1,0 +1,54 @@
+# Downloads the accounts' Instagram profile pictures (96 px) into docs/logos/: only the accounts that
+# have no picture yet, never overwriting one. Manual only (no schedule):
+# GitHub -> Actions -> "Download logos" -> "Run workflow", or `gh workflow run logos.yml`.
+name: Download logos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write            # to commit docs/logos/
+
+concurrency:
+  group: logos
+  cancel-in-progress: false
+
+jobs:
+  logos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Self-test
+        run: python selftest.py
+
+      - name: Download missing profile pictures
+        run: python logos.py
+        timeout-minutes: 20
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+
+      # Also after a failed download: pictures already saved, converted or deleted (opt-out) are kept.
+      - name: Commit docs/logos/
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -z "$(git status --porcelain -- docs/logos)" ]; then
+            echo "docs/logos/ unchanged, nothing to commit."
+            exit 0
+          fi
+          git config user.name "events-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- docs/logos
+          git commit -m "Update logos $(date -u +%Y-%m-%d)"
+          # The "Update events" job may have pushed docs/events.json meanwhile: replay on top of it.
+          git pull --rebase origin main
+          git push origin HEAD:main

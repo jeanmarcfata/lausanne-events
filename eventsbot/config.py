@@ -59,6 +59,7 @@ NEW_ACCOUNT_CHUNK = _int("NEW_ACCOUNT_CHUNK", 40)        # new accounts are fetc
 # Private accounts (and handles that don't exist) are skipped and checked again every this many days.
 PRIVATE_RECHECK_DAYS = _int("PRIVATE_RECHECK_DAYS", 30)
 SITE_DIR = ROOT / "docs"                                # the website (GitHub Pages serves this folder)
+LOGO_DIR = SITE_DIR / "logos"                           # the accounts' profile pictures, 96 px (logos.py)
 
 DATA_DIR = ROOT / "data"
 OUT_DIR = ROOT / "out"

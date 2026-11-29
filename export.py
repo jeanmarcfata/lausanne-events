@@ -48,8 +48,12 @@ def build(con, accounts_path=None, today=None):
 
     def who(handle, also=()):
         i = info.get((handle or "").lower(), {})
-        return {"handle": handle, "name": short_name(i.get("name", handle)), "campus": guess_campus(handle, info, also),
-                "instagram": f"https://www.instagram.com/{handle}/"}
+        o = {"handle": handle, "name": short_name(i.get("name", handle)), "campus": guess_campus(handle, info, also),
+             "instagram": f"https://www.instagram.com/{handle}/"}
+        logo = f"{(handle or '').lower()}.jpg"            # profile picture saved by logos.py (or by hand)
+        if handle and (config.LOGO_DIR / logo).is_file():
+            o["logo"] = f"logos/{logo}"
+        return o
 
     rows = con.execute(
         "SELECT * FROM events WHERE duplicate_of IS NULL AND date IS NOT NULL "

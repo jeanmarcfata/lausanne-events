@@ -10,6 +10,8 @@ student associations and venues, and publishes them:
 2. `digest.py` — writes the weekly Instagram digest (`out/`).
 3. `export.py` — writes `docs/events.json`, the only file the website reads.
 4. `docs/` — the website (static, served by GitHub Pages). See BUILD_BRIEF.md.
+5. `logos.py` — one-time download of the accounts' profile pictures into `docs/logos/` (Apify actor
+   `apify~instagram-profile-scraper`), run by hand with the "Download logos" workflow (`logos.yml`, no cron).
 
 Accounts: `accounts.txt` (handle + `# Name (Campus)` note). Settings: `.env` (see `.env.example`).
 
@@ -25,6 +27,9 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
 - `python selftest.py` must pass after every change (offline, no keys needed). Add a check for new logic.
 - Don't change the AI rules (`RULES` in `eventsbot/extract.py`) unless asked.
 - Don't re-host Instagram images or flyers anywhere (copyright; links expire). Link to the post instead.
+  One exception: each account's profile picture, 96x96 JPEG, in `docs/logos/<handle>.jpg` (made by
+  `logos.py`; never the Instagram picture links). Handles in `logos_optout.txt` are never downloaded and
+  their picture is deleted. `logos.py` never overwrites an existing file (pictures added by hand stay).
 - Free-tier limits: Gemini 3.5 Flash Lite 15 req/min, 500/day; Gemini 3.8 Flash 20/day (used only for
   posts with 4+ images). Apify bills a row per account even when it has nothing new: keep the
   active/quiet fetch plan in `run.py`.
@@ -37,4 +42,6 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
 .venv\Scripts\python run.py --no-fetch --redo    # re-read stored posts after rule changes
 .venv\Scripts\python digest.py                   # weekly digest -> out/
 .venv\Scripts\python export.py                   # website data -> docs/events.json
+.venv\Scripts\python logos.py --tidy             # pictures dropped in docs/logos/ -> 96x96 <handle>.jpg (no Apify)
+gh workflow run logos.yml                        # download the missing profile pictures (one Apify run)
 ```
