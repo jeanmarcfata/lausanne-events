@@ -58,6 +58,7 @@ NEW_ACCOUNT_DAYS = _int("NEW_ACCOUNT_DAYS", 14)
 NEW_ACCOUNT_CHUNK = _int("NEW_ACCOUNT_CHUNK", 40)        # new accounts are fetched in groups of this size
 # Private accounts (and handles that don't exist) are skipped and checked again every this many days.
 PRIVATE_RECHECK_DAYS = _int("PRIVATE_RECHECK_DAYS", 30)
+UNCLEAR_RUNS = _int("UNCLEAR_RUNS", 3)                   # no clear answer this many runs in a row: treated as private
 SITE_DIR = ROOT / "docs"                                # the website (GitHub Pages serves this folder)
 LOGO_DIR = SITE_DIR / "logos"                           # the accounts' profile pictures, 96 px (logos.py)
 

@@ -104,10 +104,12 @@
                                       && (e.id === pinId || keep(e))), ONGOING);
   }
 
-  // ---------- saved events (☆), in this browser's localStorage only. Keyed by post link + date, which stay
-  // the same from one run to the next (the database id can change if the Actions cache is lost).
+  // ---------- saved events (☆), in this browser's localStorage only. Keyed by post link + date + start time,
+  // which stay the same from one run to the next (the database id can change if the Actions cache is lost);
+  // the time tells apart two events of one post on the same day.
   const SAVE_KEY = "lausanne-events:saved";
-  function savedKey(e) { return `${e.post_url || "#" + e.id}|${e.date}`; }
+  function savedKey(e) { return `${e.post_url || "#" + e.id}|${e.date}|${e.start_time || ""}`; }
+  const keyDate = k => (/\|(\d{4}-\d{2}-\d{2})\|[^|]*$/.exec(k) || [])[1];   // undefined: not a key of this shape
   // storage: window.localStorage (or a stand-in in the tests). Every access is in try/catch: private
   // browsing and blocked storage throw. ok = false: storage unusable, the page hides the ☆ buttons.
   function savedStore(storage) {
@@ -137,14 +139,14 @@
         return keys.has(k);
       },
       // Forget the saved events that are over. One missing from events.json is just not shown (it may come
-      // back on the next run) and is forgotten once its date has passed.
+      // back on the next run) and is forgotten once its date has passed (a key of another shape: at once).
       prune(events, today) {
         if (!ok) return;
         const live = new Map();
         for (const e of events) live.set(savedKey(e), live.get(savedKey(e)) || !!shownOn(e, today));
         const n = keys.size;
         for (const k of [...keys]) {
-          if (live.has(k) ? !live.get(k) : k.slice(k.lastIndexOf("|") + 1) < today) keys.delete(k);
+          if (live.has(k) ? !live.get(k) : !(keyDate(k) >= today)) keys.delete(k);
         }
         if (keys.size !== n) write();
       },
@@ -250,9 +252,10 @@
     }
     const desc = [e.summary, e.price && `Price: ${e.price}`, e.organizer.name && `By ${e.organizer.name}`,
                   `Check the original post before going: ${e.post_url}`].filter(Boolean).join("\n");
-    // UID from the post link + date (+ time and title, for several events of one post): the same event
+    // UID from the post link + date + time (+ title, for several events of one post): the same event
     // keeps its UID from one run to the next, so importing it again updates it instead of doubling it.
-    const uid = fnv1a(`${savedKey(e)}|${e.start_time || ""}|${e.title}`).toString(36);
+    // (Same string as before the saved key had the time in it, so UIDs didn't change.)
+    const uid = fnv1a(`${savedKey(e)}|${e.title}`).toString(36);
     return ["BEGIN:VEVENT", `UID:event-${uid}-${compact(e.date)}@lausanne-events`,
       `DTSTAMP:${stamp}`, ...when, `SUMMARY:${icsEscape(e.title)}`, e.venue && `LOCATION:${icsEscape(e.venue)}`,
       `DESCRIPTION:${icsEscape(desc)}`, /^https:\/\//.test(e.post_url || "") && `URL:${e.post_url}`, "END:VEVENT"];

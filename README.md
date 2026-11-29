@@ -147,11 +147,13 @@ about accounts that have no picture yet (about 0.26 cents each) and never replac
   post; if even that is empty it counts as private: it is skipped, re-checked every 30 days, and listed
   at the end of each run (with handles that don't exist on Instagram) so you know whom to contact.
   Check **Billing / Usage** in the Apify Console once a week. If the credit runs out, Apify pauses
-  until next month; the bot just skips fetching and keeps working with what it has.
+  until next month; the bot skips fetching and keeps working with what it has (the GitHub runs show red).
 - **Apify hiccups:** a short outage (a 502, a lost connection) is tried again for up to ~2 minutes,
   for the same Apify run (starting a run is never retried, so it can't bill twice). If every fetch
   of a run still fails, the bot reads what it has, then ends with an error: the GitHub run turns red
   and you get GitHub's failure email (the website is still updated). The next run catches up.
+- **A GitHub run without Apify** (only reads the stored posts, then updates the website): Actions →
+  **Update events** → **Run workflow** → untick **fetch**, or `gh workflow run update.yml -f fetch=false`.
 - **Gemini:** free tier, 15 requests/minute and 500/day with Flash Lite. The bot spaces calls 5 s apart.
   If you see "rate limited" it waits and retries by itself. Your exact limits are in AI Studio.
 - **Not covered:** Instagram stories, and accounts that only post on Telegram.
@@ -173,6 +175,7 @@ about accounts that have no picture yet (about 0.26 cents each) and never replac
 | `NEW_ACCOUNT_DAYS` | 14 | how far back an account newly added to `accounts.txt` is fetched, once |
 | `NEW_ACCOUNT_CHUNK` | 40 | new accounts are fetched in groups of this size (each under the row cap) |
 | `PRIVATE_RECHECK_DAYS` | 30 | private / not-found accounts are skipped and re-checked this often |
+| `UNCLEAR_RUNS` | 3 | an account with no clear answer (private or not?) this many runs in a row is treated as private |
 
 `python run.py --max-minutes 38` stops reading posts after 38 minutes (the GitHub job uses this);
 the rest are read on the next run.
@@ -184,7 +187,7 @@ run.py                 fetch + AI reading (step 1-2)
 digest.py              writes the weekly digest
 selftest.py            offline test, no keys needed
 selftest_site.js       offline test of the website logic (run by selftest.py when Node.js is installed)
-accounts.txt           all handles (158)
+accounts.txt           all handles (156)
 accounts_start_here.txt  the 50 start-here handles
 eventsbot/fetch.py     Apify calls, turns scraper output into posts
 eventsbot/extract.py   the AI prompt + checks (tune RULES here)

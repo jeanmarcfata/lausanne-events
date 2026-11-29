@@ -86,14 +86,23 @@ const se = post(5, "2026-11-19", { end_date: "2027-04-24" });
 const st = fakeStorage(), S = L.savedStore(st);
 ok(S.ok && !S.has(sa) && S.toggle(sa) === true && S.has(sa) && L.savedStore(st).has(sa), "save: kept in storage (a reload still has it)");
 ok(S.toggle(sa) === false && !S.has(sa) && !L.savedStore(st).has(sa), "unsave: gone from storage too");
-ok(L.savedKey(sa) === "https://www.instagram.com/p/P1/|2026-12-04" && S.toggle(sa)
+ok(L.savedKey(sa) === "https://www.instagram.com/p/P1/|2026-12-04|20:00" && S.toggle(sa)
    && S.has(Object.assign({}, sa, { id: 999 })) && !S.has(Object.assign({}, sa, { date: "2026-12-05" })),
-   "key = post link + date: still saved when a new run gives the event another id");
+   "key = post link + date + time: still saved when a new run gives the event another id");
+const sa2 = Object.assign({}, sa, { id: 6, title: "Second show", start_time: "22:30" });
+ok(!S.has(sa2) && S.toggle(sa2) && S.has(sa) && S.has(sa2) && S.toggle(sa2) === false && S.has(sa),
+   "two events of one post on the same day (20:00 and 22:30) are saved separately");
+ok(L.savedKey(Object.assign({}, sa, { start_time: null })) === "https://www.instagram.com/p/P1/|2026-12-04|",
+   "an event with no time: key ends with an empty time");
 [sb, sc, sd, se].forEach(e => S.toggle(e));
+st.setItem("lausanne-events:saved", JSON.stringify([...JSON.parse(st.getItem("lausanne-events:saved")),
+                                                    "https://www.instagram.com/p/OLD/|2026-12-20"]));
+S.reload();
 S.prune([sa, sb, se], T);                                   // sc, sd no longer in events.json
 const kept = JSON.parse(st.m.get("lausanne-events:saved"));
 ok(S.has(sa) && S.has(se) && !S.has(sb) && !S.has(sd) && S.has(sc) && kept.length === 3,
    "over (27 Nov) or gone and past (20 Nov): forgotten; still running: kept; gone but future: kept, not shown");
+ok(!kept.includes("https://www.instagram.com/p/OLD/|2026-12-20"), "a key of the old shape (no time) is dropped");
 ok(!L.savedStore(null).ok && !L.savedStore({ getItem() { throw new Error("SecurityError"); },
    setItem() { throw new Error("SecurityError"); }, removeItem() {} }).ok, "storage blocked: ok = false (the ☆ buttons are hidden)");
 const full = L.savedStore(fakeStorage(k => k === "lausanne-events:saved"));
@@ -112,6 +121,8 @@ ok(count(multi, "BEGIN:VEVENT") === 3 && count(multi, "BEGIN:VTIMEZONE") === 1 &
 const uids = multi.split("\r\n").filter(l => l.startsWith("UID:"));
 ok(new Set(uids).size === 3 && L.icsCalendar([Object.assign({}, sa, { id: 999 })], nowS).includes(uids[0]),
    "event UIDs differ, and don't depend on the database id (importing again updates instead of doubling)");
+ok(L.icsCalendar([sa], nowS).includes("UID:event-12z5xbz-20261204@lausanne-events"),
+   "UIDs are the same as before the saved key got the time (events already in calendars aren't doubled)");
 ok(L.icsText(sa, nowS) === L.icsCalendar([sa], nowS) && multi.endsWith("\r\n")
    && multi.split("\r\n").every(l => Buffer.byteLength(l) <= 75), "single-event file = the same format; lines folded");
 

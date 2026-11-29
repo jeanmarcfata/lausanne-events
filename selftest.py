@@ -251,6 +251,13 @@ def main():
           and not extract._is_daily_quota("429 RESOURCE_EXHAUSTED GenerateRequestsPerMinutePerProjectPerModel"),
           "tells the daily quota apart from the per-minute one")
 
+    print("GitHub workflow")
+    wf = (config.ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
+    nofetch = next((x for x in wf.splitlines() if x.strip().startswith("NO_FETCH:")), "")
+    check("fetch:" in wf and "type: boolean" in wf and "$NO_FETCH" in wf and "--no-fetch" in nofetch
+          and "github.event_name == 'workflow_dispatch'" in nofetch,
+          "manual run can skip Apify (fetch=false); scheduled runs (empty input) always fetch")
+
     print("Saving Apify credit")
     c2 = db.connect(":memory:")
     now = datetime(2026, 12, 10, 6, 0, tzinfo=timezone.utc)
@@ -424,6 +431,8 @@ def main():
         check(checks["quietclub"]["seen"] == "public", "a collab post owned by another account still proves the account is public")
         check("blockedclub" not in checks and "silentclub" not in checks,
               "a blocked request or no answer decides nothing (asked again next run)")
+        unclear = lambda: json.loads(db.get_meta(c6, "unclear_runs") or "{}")   # noqa: E731
+        check(unclear() == {"blockedclub": 1, "silentclub": 1}, "...but it is counted (1st run with no clear answer)")
         check(c6.execute("SELECT COUNT(*) FROM posts").fetchone()[0] == 1,
               "the check's post isn't stored (it would be an old post)")
         check({"privclub", "lockedclub", "typo_club"} <= run.known_accounts(c6),
@@ -438,12 +447,15 @@ def main():
         check(not any(h in s["handles"] for s in later for h in ("privclub", "lockedclub", "typo_club"))
               and later[-1]["handles"] == ["blockedclub", "silentclub"],
               "next runs skip them, don't re-check the quiet public one, ask the unclear ones again")
+        check(unclear() == {"blockedclub": 2, "silentclub": 2} and "blockedclub" not in run.hidden_accounts(c6),
+              f"2nd run with no clear answer: still asked (treated as private after {config.UNCLEAR_RUNS})")
 
         old = (datetime.now(timezone.utc) - timedelta(days=config.PRIVATE_RECHECK_DAYS + 1)).isoformat()
         checks = run.account_checks(c6)
         checks["privclub"]["at"] = old
         db.set_meta(c6, "account_checks", json.dumps(checks))
         private.clear()                               # privclub went public in the meantime
+        db.set_meta(c6, "unclear_runs", json.dumps(dict(unclear(), privclub=2)))
         n = len(scrapes)
         run.do_fetch(c6, args)
         later = scrapes[n:]
@@ -451,6 +463,14 @@ def main():
               and any(s["handles"] == ["privclub"] and s["since"] for s in later[1:])
               and run.account_checks(c6)["privclub"]["seen"] == "public",
               f"re-checked after {config.PRIVATE_RECHECK_DAYS} days; public again, so its last 14 days are fetched in the same run")
+        checks = run.account_checks(c6)
+        check(all(checks[h]["seen"] == "private" and checks[h]["how"] == "unclear" for h in ("blockedclub", "silentclub"))
+              and unclear() == {}, f"no clear answer {config.UNCLEAR_RUNS} runs in a row: treated as private "
+              "(and a clear answer, here privclub's, ends a streak)")
+        report = run.hidden_report(c6, fetch.load_accounts(acc))
+        check(any("no clear answer" in x and "@blockedclub" in x and "@silentclub" in x for x in report)
+              and not any("make the account public" in x and "@blockedclub" in x for x in report),
+              "end of run: they're listed apart from the surely private ones")
 
         checks = run.account_checks(c6)                # a 'private' saved by the first version (no 'how')
         checks["lockedclub"] = {"seen": "private", "at": datetime.now(timezone.utc).isoformat()}
@@ -460,6 +480,17 @@ def main():
         check(scrapes[n]["handles"] == ["lockedclub"] and scrapes[n]["since"] is None
               and run.account_checks(c6)["lockedclub"].get("how") == "restricted",
               "private marks from the first version (28 Nov) are checked again right away")
+        check(not any(h in s["handles"] for s in scrapes[n:] for h in ("blockedclub", "silentclub")),
+              "the no-clear-answer ones are skipped now")
+        checks = run.account_checks(c6)
+        for h in ("blockedclub", "silentclub"):
+            checks[h]["at"] = old
+        db.set_meta(c6, "account_checks", json.dumps(checks))
+        n = len(scrapes)
+        run.do_fetch(c6, args)
+        check(scrapes[n]["handles"] == ["blockedclub", "silentclub"] and scrapes[n]["since"] is None
+              and unclear() == {"blockedclub": 1, "silentclub": 1},
+              f"...and re-checked after {config.PRIVATE_RECHECK_DAYS} days like the other private ones")
     finally:
         fetch.run_scraper = real_scraper
 

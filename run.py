@@ -50,7 +50,8 @@ def remember_accounts(con, handles, forget=()):
 
 
 # ---- accounts the logged-out scraper can't see (private, or a handle that doesn't exist)
-# meta 'account_checks' = {handle: {"seen": "public" | "private" | "not_found", "at": iso time}}
+# meta 'account_checks' = {handle: {"seen": "public" | "private" | "not_found", "how": ..., "at": iso time}}
+# meta 'unclear_runs' = {handle: number of checks in a row that gave no clear answer}
 
 def account_checks(con):
     return json.loads(db.get_meta(con, "account_checks") or "{}")
@@ -67,9 +68,9 @@ def recheck_due(check, now):
     return now - datetime.fromisoformat(check["at"]) >= timedelta(days=config.PRIVATE_RECHECK_DAYS)
 
 
-# what an answer means, strongest first: (seen, how)
+# what an answer means, strongest first: (seen, how). 'unclear': no clear answer UNCLEAR_RUNS times in a row
 _VERDICT = {"private": ("private", "restricted"), "not_found": ("not_found", "not_found"),
-            "public": ("public", "post"), "empty": ("private", "empty")}
+            "public": ("public", "post"), "empty": ("private", "empty"), "unclear": ("private", "unclear")}
 _RANK = {"private": 3, "not_found": 3, "public": 2, "empty": 1}
 
 
@@ -94,13 +95,14 @@ def probe_accounts(con, probe, now):
       a post fetched for this account -> public (matched by inputUrl: the post can be a collab post owned
       by someone else) / "The account is private" -> private (even if a collab post came back) /
       "Empty or private data" -> private, or no public posts / "Profile does not exist" -> not found /
-      a blocked request or no answer -> unknown, asked again next time."""
+      a blocked request or no answer -> unknown, asked again next time; unknown UNCLEAR_RUNS checks in a
+      row -> treated as private (skipped, re-checked every PRIVATE_RECHECK_DAYS days)."""
     if not probe:
         return []
     print(f"    Checking {len(probe)} account(s) that showed nothing: private or just quiet? (1 row each)")
     try:
         items = fetch.run_scraper(probe, None, posts_per_account=1, max_items=3 * len(probe), skip_pinned=False)
-    except fetch.FetchError as e:
+    except fetch.FetchError as e:     # says nothing about the accounts: their count of unclear runs stays
         print(f"    Apify problem, they'll be checked next time: {e}")
         return []
     asked, verdicts = set(probe), {}
@@ -109,14 +111,28 @@ def probe_accounts(con, probe, now):
         h, v = (err[0].lower(), err[1]) if err else (fetch.asked_account(it), "public")
         if h in asked and v in _RANK and _RANK[v] > _RANK.get(verdicts.get(h), 0):
             verdicts[h] = v
-    back = save_verdicts(con, verdicts, now)
     unknown = sorted(asked - set(verdicts))
+    runs = json.loads(db.get_meta(con, "unclear_runs") or "{}")
+    for h in verdicts:
+        runs.pop(h, None)                                       # a clear answer ends the streak
+    for h in unknown:
+        runs[h] = runs.get(h, 0) + 1
+    gave_up = [h for h in unknown if runs[h] >= config.UNCLEAR_RUNS]
+    for h in gave_up:
+        del runs[h]
+        verdicts[h] = "unclear"
+    db.set_meta(con, "unclear_runs", json.dumps(runs, sort_keys=True))
+    back = save_verdicts(con, verdicts, now)
     if back:
         print(f"    Visible again (their last {config.NEW_ACCOUNT_DAYS} days are fetched): "
               + ", ".join("@" + h for h in back))
-    if unknown:
+    if gave_up:
+        print(f"    No clear answer {config.UNCLEAR_RUNS} runs in a row, now treated as private (re-checked every "
+              f"{config.PRIVATE_RECHECK_DAYS} days): " + ", ".join("@" + h for h in gave_up))
+    still = [h for h in unknown if h not in gave_up]
+    if still:
         print(f"    No clear answer (request blocked or no reply), asked again next run: "
-              + ", ".join("@" + h for h in unknown))
+              + ", ".join(f"@{h} ({runs[h]}/{config.UNCLEAR_RUNS})" for h in still))
     return back
 
 
@@ -135,13 +151,18 @@ def hidden_report(con, handles):
     """Lines for the end of the run: the accounts we can't see, so you know whom to contact."""
     listed = {h.lower() for h in handles}
     hidden = {h: c for h, c in hidden_accounts(con).items() if h in listed}
-    private = sorted(h for h, c in hidden.items() if c["seen"] == "private")
+    private = sorted(h for h, c in hidden.items() if c["seen"] == "private" and c.get("how") != "unclear")
+    unclear = sorted(h for h, c in hidden.items() if c.get("how") == "unclear")
     missing = sorted(h for h, c in hidden.items() if c["seen"] == "not_found")
     lines = []
     if private:
         lines.append(f"    {len(private)} private account(s) (or no public posts), skipped and re-checked every "
                      f"{config.PRIVATE_RECHECK_DAYS} days. Ask them to make the account public: "
                      + ", ".join("@" + h for h in private))
+    if unclear:
+        lines.append(f"    {len(unclear)} account(s) gave no clear answer {config.UNCLEAR_RUNS} runs in a row (probably "
+                     f"private), skipped and re-checked every {config.PRIVATE_RECHECK_DAYS} days: "
+                     + ", ".join("@" + h for h in unclear))
     if missing:
         lines.append(f"    {len(missing)} account(s) not found on Instagram (renamed? fix them in accounts.txt): "
                      + ", ".join("@" + h for h in missing))

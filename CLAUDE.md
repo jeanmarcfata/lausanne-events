@@ -44,4 +44,5 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
 .venv\Scripts\python export.py                   # website data -> docs/events.json
 .venv\Scripts\python logos.py --tidy             # pictures dropped in docs/logos/ -> 96x96 <handle>.jpg (no Apify)
 gh workflow run logos.yml                        # download the missing profile pictures (one Apify run)
+gh workflow run update.yml -f fetch=false        # GitHub run without Apify: read stored posts, export, publish
 ```

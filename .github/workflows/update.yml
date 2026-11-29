@@ -1,11 +1,17 @@
 # Runs the bot every 2 days on GitHub's free runners and publishes docs/events.json.
 # Manual run: GitHub -> Actions -> "Update events" -> "Run workflow", or `gh workflow run update.yml`.
+# Without Apify (only read the stored posts, export, digest): `gh workflow run update.yml -f fetch=false`.
 name: Update events
 
 on:
   schedule:
     - cron: "17 5 */2 * *"   # 05:17 UTC every 2 days = ~06:17 in Lausanne in winter (07:17 in summer)
   workflow_dispatch:
+    inputs:
+      fetch:
+        description: "Fetch new posts from Apify (off: only read the posts already stored)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write            # to commit docs/events.json
@@ -45,10 +51,13 @@ jobs:
       # --limit / --max-minutes: read at most 150 posts, and stop reading after 38 minutes, so the job
       # always finishes inside the hour (anything left over is read on the next run). The step timeout
       # is a last resort that still leaves time to save the database.
+      # NO_FETCH: only a manual run with "fetch" off skips Apify. The event_name test matters: in a
+      # scheduled run inputs.fetch is empty, which GitHub also counts as false.
       - name: Fetch and read new posts
-        run: python run.py --limit 150 --max-minutes 38
+        run: python run.py --limit 150 --max-minutes 38 $NO_FETCH
         timeout-minutes: 45
         env:
+          NO_FETCH: ${{ (github.event_name == 'workflow_dispatch' && !inputs.fetch) && '--no-fetch' || '' }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 

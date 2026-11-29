@@ -1,4 +1,4 @@
-# All accounts (158)
+# All accounts (156)
 # One Instagram handle per line. Lines starting with # are ignored.
 # Anything after the handle (separated by spaces) is just a note.
 agepoly                      # AGEPoly (EPFL student union) (EPFL)
@@ -99,10 +99,8 @@ aeml_unil                    # AEML (medical students) (UNIL)
 aesc_unil                    # AESC (criminal sciences) (UNIL)
 aetsr_unil                   # AETSR (theology & religious studies) (UNIL)
 aiesec_lausanne              # AIESEC Lausanne (UNIL)
-associationclash             # Association Clash (UNIL)
 auletta_unil                 # Auletta (UNIL)
 blackowls_chess              # BlackOwlChess (UNIL)
-cospolausanne                # COSPOL (political science) (UNIL)
 stratou                      # HEC Espace Entreprise (Stratégis) (UNIL)
 helios_unil                  # HELIOS (ancient studies) (UNIL)
 _heliste                     # Heliste Society (UNIL)
