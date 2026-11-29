@@ -137,6 +137,10 @@ Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
   at the end of each run (with handles that don't exist on Instagram) so you know whom to contact.
   Check **Billing / Usage** in the Apify Console once a week. If the credit runs out, Apify pauses
   until next month; the bot just skips fetching and keeps working with what it has.
+- **Apify hiccups:** a short outage (a 502, a lost connection) is tried again for up to ~2 minutes,
+  for the same Apify run (starting a run is never retried, so it can't bill twice). If every fetch
+  of a run still fails, the bot reads what it has, then ends with an error: the GitHub run turns red
+  and you get GitHub's failure email (the website is still updated). The next run catches up.
 - **Gemini:** free tier, 15 requests/minute and 500/day with Flash Lite. The bot spaces calls 5 s apart.
   If you see "rate limited" it waits and retries by itself. Your exact limits are in AI Studio.
 - **Not covered:** Instagram stories, and accounts that only post on Telegram.

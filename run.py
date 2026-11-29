@@ -187,7 +187,9 @@ def plan_fetch(con, handles, now, days=None, full_list=True):
 
 
 def do_fetch(con, args):
-    path = config.ROOT / "accounts_start_here.txt" if args.start_here else args.accounts
+    """Fetch new posts. Returns None, or a message if EVERY fetch batch failed (Apify really down: one
+    failed batch next to working ones is a blip, and the next run fetches the missed period again)."""
+    path =config.ROOT / "accounts_start_here.txt" if args.start_here else args.accounts
     handles = fetch.load_accounts(path)
     now = datetime.now(timezone.utc).replace(microsecond=0)
     if not db.get_meta(con, "last_full_fetch_at") and db.get_meta(con, "last_fetch_at"):
@@ -203,7 +205,7 @@ def do_fetch(con, args):
         hidden = hidden_accounts(con)
     batches, full = plan_fetch(con, [h for h in handles if h.lower() not in hidden], now,
                                days=args.days, full_list=full_list)
-    ok = True
+    failed = 0
     answers = {}                             # accounts that came back without posts: kind of answer
     for label, hs, since in batches:
         max_posts = min(config.MAX_POSTS_PER_RUN, len(hs) * config.POSTS_PER_ACCOUNT)
@@ -212,8 +214,8 @@ def do_fetch(con, args):
         try:
             items = fetch.run_scraper(hs, since.strftime("%Y-%m-%dT%H:%M:%SZ"), max_items=max_posts)
         except fetch.FetchError as e:
-            print(f"    Apify problem, skipping the fetch this time: {e}")
-            ok = False
+            print(f"    Apify problem, skipping this batch (fetched again next run): {e}")
+            failed += 1
             continue
         new = sum(1 for it in items if (p := fetch.normalize(it)) and db.insert_post(con, p))
         print(f"    {len(items)} rows returned, {new} new post(s).")
@@ -227,10 +229,15 @@ def do_fetch(con, args):
     if not batches and not due:
         print("1/3 Nothing to fetch right now.")
     check_accounts(con, now, answers)
-    if ok and batches:
+    if batches and not failed:
         db.set_meta(con, "last_fetch_at", now.isoformat())
         if full:
             db.set_meta(con, "last_full_fetch_at", now.isoformat())
+    if batches and failed == len(batches):
+        return (f"Apify could not be reached: all {failed} fetch batch(es) failed, even after retries, so no new "
+                "posts were fetched. Stored posts were still read; the next run fetches the missed period again. "
+                "If it keeps happening, check status.apify.com and the Apify console.")
+    return None
 
 
 def out_of_time(started, max_minutes, now=None):
@@ -261,8 +268,7 @@ def main():
         print(f"Redo: events cleared, {n} stored post(s) will be read again.")
 
     # 1. fetch
-    if not args.no_fetch:
-        do_fetch(con, args)
+    outage = None if args.no_fetch else do_fetch(con, args)
 
     # 2. read with the AI
     todo = db.unprocessed_posts(con, limit=args.limit)
@@ -322,6 +328,11 @@ def main():
     for line in hidden_report(con, fetch.load_accounts(accounts_file)):
         print(line)
     print("Next: python digest.py   (website data: python export.py)")
+    if outage:
+        # at the very end, after the reading: GitHub marks the run as failed (and emails you), while the
+        # workflow's next steps still export the website data and save the database
+        print(f"::error::{outage}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

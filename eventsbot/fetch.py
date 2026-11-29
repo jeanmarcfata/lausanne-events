@@ -14,6 +14,13 @@ from . import config
 
 API = "https://api.apify.com/v2"
 
+# Apify's gateway sometimes answers 502 for a second. Reads (run status, results) are tried again;
+# starting a run never is: a retry there could start, and bill, a second run.
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_WAITS = (5, 10, 20, 40, 60)       # seconds before tries 2..6: about 2 min 15 s in all
+session = requests.Session()            # the selftest swaps these two for fakes
+sleep = time.sleep
+
 
 class FetchError(RuntimeError):
     pass
@@ -52,8 +59,41 @@ def _headers():
     return {"Authorization": f"Bearer {config.APIFY_TOKEN}"}
 
 
+def _get(url, what, params=None, timeout=90):
+    """GET from the Apify API and return the JSON answer. A temporary problem (429 / 5xx answer, lost
+    connection, timeout) is tried again, up to len(RETRY_WAITS) + 1 tries, always for the same run: a GET
+    only reads, so a retry can't bill anything. Anything else, or still failing after the last try:
+    FetchError."""
+    tries = len(RETRY_WAITS) + 1
+    for n in range(1, tries + 1):
+        try:
+            r = session.get(url, params=params, headers=_headers(), timeout=timeout)
+        except (requests.ConnectionError, requests.Timeout) as e:
+            problem = f"{type(e).__name__}, no answer"
+        except requests.RequestException as e:
+            raise FetchError(f"{type(e).__name__} while {what}; "
+                             "check it in the Apify console.") from None
+        else:
+            if r.status_code < 400:
+                try:
+                    return r.json()
+                except ValueError:
+                    raise FetchError(f"Apify sent an unreadable answer while {what}; "
+                                     "check it in the Apify console.") from None
+            if r.status_code not in RETRY_STATUS:
+                raise FetchError(f"Apify answered {r.status_code} while {what}: {r.text[:300]} "
+                                 "- check it in the Apify console.")
+            problem = f"HTTP {r.status_code}"
+        if n < tries:
+            wait = RETRY_WAITS[n - 1]
+            print(f"    Apify hiccup ({problem}) while {what}, trying again in {wait} s (try {n + 1}/{tries})...")
+            sleep(wait)
+    raise FetchError(f"Apify still failing after {tries} tries ({problem}) while {what}; "
+                     "check it in the Apify console.")
+
+
 def run_scraper(handles, newer_than_iso, posts_per_account=None, max_items=None, skip_pinned=True, timeout_s=1800):
-    """Run the scraper for these handles; return the raw items it found.
+    """Run the scraper for these handles; return the raw items it found. Any problem: FetchError.
     newer_than_iso=None: no date limit (used to check whether an account is private)."""
     run_input = {
         "username": handles,                      # the official actor takes usernames here
@@ -63,30 +103,42 @@ def run_scraper(handles, newer_than_iso, posts_per_account=None, max_items=None,
     if newer_than_iso:
         run_input["onlyPostsNewerThan"] = newer_than_iso   # e.g. "2026-11-20" or "3 days"
     params = {"maxItems": max_items or config.MAX_POSTS_PER_RUN}  # caps what a pay-per-result run can charge
-    r = requests.post(f"{API}/acts/{config.APIFY_ACTOR}/runs", json=run_input, params=params,
-                      headers=_headers(), timeout=60)
+    # Starting the run is NOT tried again: if the answer got lost, the run may have started anyway,
+    # and a retry would start (and bill) a second one. The next bot run asks again.
+    not_retried = "Not tried again (that could start a second billed run); the next bot run will."
+    try:
+        r = session.post(f"{API}/acts/{config.APIFY_ACTOR}/runs", json=run_input, params=params,
+                         headers=_headers(), timeout=60)
+    except requests.RequestException as e:
+        raise FetchError(f"No answer from Apify when starting the run ({type(e).__name__}). {not_retried} "
+                         "If a run started anyway, it's in the Apify console.") from None
+    if r.status_code >= 500:
+        raise FetchError(f"Apify had a problem starting the run ({r.status_code}). {not_retried} "
+                         "If a run started anyway, it's in the Apify console.")
     if r.status_code >= 400:
         raise FetchError(f"Apify refused to start the run ({r.status_code}): {r.text[:500]}")
-    run = r.json()["data"]
-    run_id, dataset_id = run["id"], run["defaultDatasetId"]
+    try:
+        run = r.json()["data"]
+        run_id, dataset_id = run["id"], run["defaultDatasetId"]
+    except (ValueError, KeyError, TypeError):
+        raise FetchError("Apify's answer to starting the run was unreadable; check the Apify console.") from None
     print(f"  Apify run started ({run_id}), waiting for it to finish...")
 
-    deadline = time.time() + timeout_s
-    status = run.get("status")
-    while status in (None, "READY", "RUNNING"):
-        if time.time() > deadline:
-            raise FetchError(f"Apify run {run_id} took too long; check it in the Apify console.")
-        r = requests.get(f"{API}/actor-runs/{run_id}", params={"waitForFinish": 60},
-                         headers=_headers(), timeout=90)
-        r.raise_for_status()
-        status = r.json()["data"]["status"]
-    if status != "SUCCEEDED":
-        raise FetchError(f"Apify run {run_id} ended with status {status}; open it in the Apify console to see why.")
-
-    r = requests.get(f"{API}/datasets/{dataset_id}/items", params={"clean": "true", "format": "json"},
-                     headers=_headers(), timeout=120)
-    r.raise_for_status()
-    return r.json()
+    try:
+        deadline = time.time() + timeout_s
+        status = run.get("status")
+        while status in (None, "READY", "RUNNING"):
+            if time.time() > deadline:
+                raise FetchError(f"Apify run {run_id} took too long; check it in the Apify console.")
+            status = _get(f"{API}/actor-runs/{run_id}", f"checking on Apify run {run_id}",
+                          params={"waitForFinish": 60}, timeout=90)["data"]["status"]
+        if status != "SUCCEEDED":
+            raise FetchError(f"Apify run {run_id} ended with status {status}; open it in the Apify console to see why.")
+        return _get(f"{API}/datasets/{dataset_id}/items", f"downloading the results of Apify run {run_id}",
+                    params={"clean": "true", "format": "json"}, timeout=120)
+    except (KeyError, TypeError) as e:
+        raise FetchError(f"Apify sent an unexpected answer for run {run_id} ({type(e).__name__}); "
+                         "check it in the Apify console.") from None
 
 
 def _handle_from_url(url):

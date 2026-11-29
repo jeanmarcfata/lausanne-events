@@ -6,14 +6,19 @@ Feeds fake scraper results and fake AI answers through the whole pipeline
 (storage, sanity checks, duplicate merging, digest) and checks the output.
 """
 import argparse
+import contextlib
+import io
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
 from datetime import datetime, timezone
+
+import requests
 
 import export
 import run
@@ -282,7 +287,7 @@ def main():
 
     def fake_scraper(handles, since, max_items=None, **kw):
         calls.append((list(handles), since))
-        if fail:
+        if fail and (fail[0] == "all" or fail[0] in handles):
             raise fetch.FetchError("Apify is down")
         return []
     fetch.run_scraper = fake_scraper
@@ -291,14 +296,15 @@ def main():
         acc = tmp / "accounts_test.txt"
         args = argparse.Namespace(start_here=False, accounts=str(acc), days=None)
         acc.write_text("agepoly\nbarsatellite\n", encoding="utf-8")
-        run.do_fetch(c4, args)
-        check(json.loads(db.get_meta(c4, "known_accounts")) == ["agepoly", "barsatellite"],
+        outage = run.do_fetch(c4, args)
+        check(json.loads(db.get_meta(c4, "known_accounts")) == ["agepoly", "barsatellite"] and outage is None,
               "known accounts kept in the meta table after a fetch")
         acc.write_text("agepoly\nbarsatellite\nPolyJapan\n", encoding="utf-8")
-        fail.append(1)
-        run.do_fetch(c4, args)
+        fail.append("all")
+        outage = run.do_fetch(c4, args)
         check(calls[-1][0] == ["PolyJapan"] and "polyjapan" not in json.loads(db.get_meta(c4, "known_accounts")),
               "a failed fetch doesn't mark the account as known (it's tried again next run)")
+        check(outage and "all 2 fetch batch(es) failed" in outage, "every fetch batch failed: reported as an Apify outage")
         fail.clear()
         run.do_fetch(c4, args)
         since = datetime.strptime(calls[-1][1], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
@@ -306,6 +312,47 @@ def main():
         check(calls[-1][0] == ["PolyJapan"] and timedelta(days=13.9) < age < timedelta(days=14.1)
               and "polyjapan" in json.loads(db.get_meta(c4, "known_accounts")),
               "run.py: new account fetched for 14 days, then remembered")
+
+        db.insert_post(c4, {"id": "recent", "owner": "agepoly", "url": "", "caption": "", "image_urls": [],
+                            "posted_at": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(), "location": None})
+        acc.write_text("agepoly\nbarsatellite\nPolyJapan\nZelig.Unil\n", encoding="utf-8")
+        fail[:] = ["Zelig.Unil"]
+        last, n = db.get_meta(c4, "last_fetch_at"), len(calls)
+        outage = run.do_fetch(c4, args)
+        check([c[0] for c in calls[n:]] == [["agepoly", "barsatellite", "PolyJapan"], ["Zelig.Unil"]] and outage is None
+              and db.get_meta(c4, "last_fetch_at") == last,
+              "one batch failing next to a working one is a blip: no alarm, its period is fetched again next run")
+
+        # the whole run.py with Apify down: stored posts still read, then ::error:: and exit code 1
+        c8 = db.connect(":memory:")
+        db.insert_post(c8, {"id": "waiting", "owner": "agepoly", "url": "", "posted_at": POSTED, "caption": "Hello",
+                            "image_urls": [], "location": None})
+        real_connect, real_extract, real_argv = db.connect, extract.extract_post, sys.argv
+        db.connect = lambda *a, **k: c8
+        extract.extract_post = lambda row, stats=None: real_extract(
+            row, model_call=lambda i, p, model=None: '{"is_event_post": false, "events": []}',
+            image_loader=lambda u: [], stats=stats)
+        sys.argv = ["run.py", "--accounts", str(acc)]
+
+        def run_main():
+            buf, code = io.StringIO(), 0
+            with contextlib.redirect_stdout(buf):
+                try:
+                    run.main()
+                except SystemExit as e:
+                    code = e.code
+            return code, buf.getvalue().strip().splitlines()
+        try:
+            fail[:] = ["all"]
+            code, lines = run_main()
+            check(code == 1 and lines[-1].startswith("::error::Apify could not be reached")
+                  and c8.execute("SELECT processed FROM posts WHERE id = 'waiting'").fetchone()[0] == 1,
+                  "Apify down for every batch: run.py still reads stored posts, then prints ::error:: and exits with 1")
+            fail.clear()
+            code, lines = run_main()
+            check(code == 0 and not any("::error::" in x for x in lines), "Apify back: the run ends green")
+        finally:
+            db.connect, extract.extract_post, sys.argv = real_connect, real_extract, real_argv
     finally:
         fetch.run_scraper = real_scraper
 
@@ -414,6 +461,81 @@ def main():
               "private marks from the first version (28 Nov) are checked again right away")
     finally:
         fetch.run_scraper = real_scraper
+
+    print("Apify hiccups (a 502 must not crash the run)")
+
+    class FakeResponse:
+        def __init__(self, status, data=None):
+            self.status_code, self._data = status, data
+            self.text = "<html>Bad Gateway</html>" if status >= 400 else json.dumps(data)
+
+        def json(self):
+            return self._data
+
+    class FakeApi:
+        """Stands in for the requests session. GETs are answered from a script: an HTTP status (an error
+        answer), an exception (raised), or None / nothing left (a normal answer)."""
+        def __init__(self, script=(), start=None):
+            self.script, self.start, self.posts, self.gets = list(script), start, 0, []
+
+        def post(self, url, **kw):
+            self.posts += 1
+            if isinstance(self.start, Exception):
+                raise self.start
+            if self.start:
+                return FakeResponse(self.start)
+            return FakeResponse(201, {"data": {"id": "run1", "defaultDatasetId": "ds1", "status": "READY"}})
+
+        def get(self, url, **kw):
+            self.gets.append(url.split("/v2/", 1)[1])
+            step = self.script.pop(0) if self.script else None
+            if isinstance(step, Exception):
+                raise step
+            if step:
+                return FakeResponse(step)
+            if "/actor-runs/" in url:
+                return FakeResponse(200, {"data": {"status": "SUCCEEDED"}})
+            return FakeResponse(200, [{"id": "p1"}])
+
+    waits = []
+    real_session, real_sleep, real_token = fetch.session, fetch.sleep, config.APIFY_TOKEN
+    fetch.sleep, config.APIFY_TOKEN = waits.append, "fake-token"   # no waiting, no real key
+
+    def scrape(api):
+        fetch.session = api
+        waits.clear()
+        try:
+            return fetch.run_scraper(["agepoly"], "2026-11-20")
+        except fetch.FetchError as e:
+            return e
+    try:
+        api = FakeApi([502, 502])
+        out = scrape(api)
+        check(out == [{"id": "p1"}] and api.posts == 1 and api.gets[:3] == ["actor-runs/run1"] * 3 and waits == [5, 10],
+              "502 twice, then fine: results returned; the SAME run is polled again (only one run started)")
+        api = FakeApi([502] * 6)
+        out = scrape(api)
+        check(isinstance(out, fetch.FetchError) and api.posts == 1 and len(api.gets) == 6
+              and waits == [5, 10, 20, 40] + [60] and all(x in str(out) for x in ("502", "run1", "Apify console")),
+              "502 every time: FetchError after 6 tries, waiting 5/10/20/40/60 s (message: status, run id, console)")
+        api = FakeApi([requests.ConnectionError("connection reset"), requests.Timeout("read timed out")])
+        out = scrape(api)
+        check(out == [{"id": "p1"}] and api.posts == 1 and waits == [5, 10], "lost connection / timeout: tried again")
+        api = FakeApi([None, 503])
+        out = scrape(api)
+        check(out == [{"id": "p1"}] and api.gets == ["actor-runs/run1", "datasets/ds1/items", "datasets/ds1/items"],
+              "downloading the results is tried again too")
+        api = FakeApi([404])
+        out = scrape(api)
+        check(isinstance(out, fetch.FetchError) and len(api.gets) == 1 and not waits,
+              "a real error (404) isn't tried again: FetchError at once")
+        for start, what in ((502, "502"), (requests.ConnectionError("down"), "no connection")):
+            api = FakeApi(start=start)
+            out = scrape(api)
+            check(isinstance(out, fetch.FetchError) and api.posts == 1 and not api.gets and not waits,
+                  f"starting the run fails ({what}): FetchError, POST sent only once (a retry could bill two runs)")
+    finally:
+        fetch.session, fetch.sleep, config.APIFY_TOKEN = real_session, real_sleep, real_token
 
     print(f"\nAll good. Sample digest written to {res['files'][0]}\n")
     print(cap)
