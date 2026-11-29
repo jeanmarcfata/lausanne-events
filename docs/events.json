@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29T21:14:18+00:00",
+ "generated_at": "2026-11-29T21:38:50+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -18,7 +18,8 @@
     "handle": "unilch",
     "name": "UNIL",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/unilch/"
+    "instagram": "https://www.instagram.com/unilch/",
+    "logo": "logos/unilch.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNTKkxiCPq/",
@@ -41,7 +42,8 @@
     "handle": "adas_unil",
     "name": "ADAS",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/adas_unil/"
+    "instagram": "https://www.instagram.com/adas_unil/",
+    "logo": "logos/adas_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df1zpehORpd/",
@@ -64,7 +66,8 @@
     "handle": "jdr_poly_officiel",
     "name": "JDRPoly",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/jdr_poly_officiel/"
+    "instagram": "https://www.instagram.com/jdr_poly_officiel/",
+    "logo": "logos/jdr_poly_officiel.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DfzaPSGMTD3/",
@@ -87,7 +90,8 @@
     "handle": "chocopoly_epfl",
     "name": "ChocoPoly",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/chocopoly_epfl/"
+    "instagram": "https://www.instagram.com/chocopoly_epfl/",
+    "logo": "logos/chocopoly_epfl.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIebMFxHGq/",
@@ -133,7 +137,8 @@
     "handle": "esn_epfl_unil",
     "name": "ESN EPFL",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/esn_epfl_unil/"
+    "instagram": "https://www.instagram.com/esn_epfl_unil/",
+    "logo": "logos/esn_epfl_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgCfmONsDAF/",
@@ -156,7 +161,8 @@
     "handle": "epfl_musical",
     "name": "Musical",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/epfl_musical/"
+    "instagram": "https://www.instagram.com/epfl_musical/",
+    "logo": "logos/epfl_musical.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgU7YQ3Ea-2/",
@@ -179,7 +185,8 @@
     "handle": "startlausanne",
     "name": "Start Lausanne",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/startlausanne/"
+    "instagram": "https://www.instagram.com/startlausanne/",
+    "logo": "logos/startlausanne.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgDP4NyiBah/",
@@ -202,7 +209,8 @@
     "handle": "yuva_indians",
     "name": "YUVA-Indians",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/yuva_indians/"
+    "instagram": "https://www.instagram.com/yuva_indians/",
+    "logo": "logos/yuva_indians.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIz4NrKvTM/",
@@ -225,7 +233,8 @@
     "handle": "comite_hec",
     "name": "HEC Lausanne Student Committee",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/comite_hec/"
+    "instagram": "https://www.instagram.com/comite_hec/",
+    "logo": "logos/comite_hec.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgDbn4wtWD4/",
@@ -248,7 +257,8 @@
     "handle": "iaeste_switzerland",
     "name": "IAESTE",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/iaeste_switzerland/"
+    "instagram": "https://www.instagram.com/iaeste_switzerland/",
+    "logo": "logos/iaeste_switzerland.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DfpkUXdRc33/",
@@ -271,7 +281,8 @@
     "handle": "epflaiteam",
     "name": "AI Team",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/epflaiteam/"
+    "instagram": "https://www.instagram.com/epflaiteam/",
+    "logo": "logos/epflaiteam.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNibmIRdTJ/",
@@ -294,7 +305,8 @@
     "handle": "polyjapan",
     "name": "PolyJapan",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/polyjapan/"
+    "instagram": "https://www.instagram.com/polyjapan/",
+    "logo": "logos/polyjapan.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgTLN97Aize/",
@@ -317,7 +329,8 @@
     "handle": "orphiunil",
     "name": "OrPhi",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/orphiunil/"
+    "instagram": "https://www.instagram.com/orphiunil/",
+    "logo": "logos/orphiunil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgQgGFEhlUM/",
@@ -340,7 +353,8 @@
     "handle": "_heliste",
     "name": "Heliste Society",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/_heliste/"
+    "instagram": "https://www.instagram.com/_heliste/",
+    "logo": "logos/_heliste.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df7j-tII2mM/",
@@ -386,7 +400,8 @@
     "handle": "aedl_lausanne",
     "name": "AEDL",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/aedl_lausanne/"
+    "instagram": "https://www.instagram.com/aedl_lausanne/",
+    "logo": "logos/aedl_lausanne.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DfzJJwKMFKz/",
@@ -409,7 +424,8 @@
     "handle": "hola_epfl_unil",
     "name": "HOLA",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/hola_epfl_unil/"
+    "instagram": "https://www.instagram.com/hola_epfl_unil/",
+    "logo": "logos/hola_epfl_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgSG60CCBO-/",
@@ -432,7 +448,8 @@
     "handle": "lelabunil",
     "name": "Le LAB",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/lelabunil/"
+    "instagram": "https://www.instagram.com/lelabunil/",
+    "logo": "logos/lelabunil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgFtmJFItev/",
@@ -455,7 +472,8 @@
     "handle": "clicepfl",
     "name": "CLIC",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/clicepfl/"
+    "instagram": "https://www.instagram.com/clicepfl/",
+    "logo": "logos/clicepfl.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIJQdhRv7Q/",
@@ -478,7 +496,8 @@
     "handle": "epflcybergroup",
     "name": "Cyber Group",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/epflcybergroup/"
+    "instagram": "https://www.instagram.com/epflcybergroup/",
+    "logo": "logos/epflcybergroup.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgFrtFQoI9f/",
@@ -501,7 +520,8 @@
     "handle": "ec_epflunil",
     "name": "Entrepreneur Club EPFL-UNIL",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/ec_epflunil/"
+    "instagram": "https://www.instagram.com/ec_epflunil/",
+    "logo": "logos/ec_epflunil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgSzddFBnz7/",
@@ -524,7 +544,8 @@
     "handle": "grange_unil",
     "name": "Grange de Dorigny",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/grange_unil/"
+    "instagram": "https://www.instagram.com/grange_unil/",
+    "logo": "logos/grange_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIM9LHjLA0/",
@@ -547,7 +568,8 @@
     "handle": "metislausanne",
     "name": "Metis",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/metislausanne/"
+    "instagram": "https://www.instagram.com/metislausanne/",
+    "logo": "logos/metislausanne.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgLN0otiJK9/",
@@ -570,7 +592,8 @@
     "handle": "jdr_poly_officiel",
     "name": "JDRPoly",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/jdr_poly_officiel/"
+    "instagram": "https://www.instagram.com/jdr_poly_officiel/",
+    "logo": "logos/jdr_poly_officiel.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgVRVKjMnJP/",
@@ -593,7 +616,8 @@
     "handle": "epfl_musical",
     "name": "Musical",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/epfl_musical/"
+    "instagram": "https://www.instagram.com/epfl_musical/",
+    "logo": "logos/epfl_musical.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNzaCSxqTf/",
@@ -616,7 +640,8 @@
     "handle": "unilch",
     "name": "UNIL",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/unilch/"
+    "instagram": "https://www.instagram.com/unilch/",
+    "logo": "logos/unilch.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgP0N3MCBNc/",
@@ -662,7 +687,8 @@
     "handle": "eprouvette_unil",
     "name": "L'éprouvette",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/eprouvette_unil/"
+    "instagram": "https://www.instagram.com/eprouvette_unil/",
+    "logo": "logos/eprouvette_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DfzaW40M-7O/",
@@ -685,7 +711,8 @@
     "handle": "grange_unil",
     "name": "Grange de Dorigny",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/grange_unil/"
+    "instagram": "https://www.instagram.com/grange_unil/",
+    "logo": "logos/grange_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIM9LHjLA0/",
@@ -708,7 +735,8 @@
     "handle": "zelig.unil",
     "name": "Zelig",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/zelig.unil/"
+    "instagram": "https://www.instagram.com/zelig.unil/",
+    "logo": "logos/zelig.unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgVAml0N87x/",
@@ -754,7 +782,8 @@
     "handle": "aea_unil",
     "name": "AEA",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/aea_unil/"
+    "instagram": "https://www.instagram.com/aea_unil/",
+    "logo": "logos/aea_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df4aWfhgCrk/",
@@ -777,7 +806,8 @@
     "handle": "grange_unil",
     "name": "Grange de Dorigny",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/grange_unil/"
+    "instagram": "https://www.instagram.com/grange_unil/",
+    "logo": "logos/grange_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIM9LHjLA0/",
@@ -800,7 +830,8 @@
     "handle": "barsatellite",
     "name": "Satellite",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/barsatellite/"
+    "instagram": "https://www.instagram.com/barsatellite/",
+    "logo": "logos/barsatellite.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNQ1uHjdyP/",
@@ -823,7 +854,8 @@
     "handle": "culture_unil",
     "name": "Culture UNIL",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/culture_unil/"
+    "instagram": "https://www.instagram.com/culture_unil/",
+    "logo": "logos/culture_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df7MXklsOi8/",
@@ -846,7 +878,8 @@
     "handle": "lucvolleyball",
     "name": "LUC Volleyball",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/lucvolleyball/"
+    "instagram": "https://www.instagram.com/lucvolleyball/",
+    "logo": "logos/lucvolleyball.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgS11Z0Fu69/",
@@ -869,10 +902,34 @@
     "handle": "barsatellite",
     "name": "Satellite",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/barsatellite/"
+    "instagram": "https://www.instagram.com/barsatellite/",
+    "logo": "logos/barsatellite.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNQ1uHjdyP/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 90,
+   "title": "Marché de Noël à Zelig",
+   "date": "2026-12-07",
+   "start_time": "11:00",
+   "end_date": null,
+   "venue": "Zelig",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Christmas craft and creators market featuring local artists, ceramics, prints, clothes, and jewelry",
+   "organizer": {
+    "handle": "paintings.by.cha",
+    "name": "paintings.by.cha",
+    "campus": "",
+    "instagram": "https://www.instagram.com/paintings.by.cha/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgUui8ykfjD/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -892,7 +949,8 @@
     "handle": "startlausanne",
     "name": "Start Lausanne",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/startlausanne/"
+    "instagram": "https://www.instagram.com/startlausanne/",
+    "logo": "logos/startlausanne.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgDP4NyiBah/",
@@ -915,7 +973,8 @@
     "handle": "lelabunil",
     "name": "Le LAB",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/lelabunil/"
+    "instagram": "https://www.instagram.com/lelabunil/",
+    "logo": "logos/lelabunil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgK_eDCIVjo/",
@@ -938,7 +997,8 @@
     "handle": "agepoly",
     "name": "AGEPoly",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/agepoly/"
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIg46qCiht/",
@@ -984,7 +1044,8 @@
     "handle": "ludopoly_epfl",
     "name": "LudoPoly",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/ludopoly_epfl/"
+    "instagram": "https://www.instagram.com/ludopoly_epfl/",
+    "logo": "logos/ludopoly_epfl.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgQPrepGlZJ/",
@@ -1007,7 +1068,8 @@
     "handle": "startlausanne",
     "name": "Start Lausanne",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/startlausanne/"
+    "instagram": "https://www.instagram.com/startlausanne/",
+    "logo": "logos/startlausanne.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgS5MsPCMmf/",
@@ -1030,7 +1092,8 @@
     "handle": "oche.lausanne",
     "name": "OChE",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/oche.lausanne/"
+    "instagram": "https://www.instagram.com/oche.lausanne/",
+    "logo": "logos/oche.lausanne.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNzrVOo5Eo/",
@@ -1053,7 +1116,8 @@
     "handle": "oche.lausanne",
     "name": "OChE",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/oche.lausanne/"
+    "instagram": "https://www.instagram.com/oche.lausanne/",
+    "logo": "logos/oche.lausanne.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNzrVOo5Eo/",
@@ -1099,7 +1163,8 @@
     "handle": "frequencebanane",
     "name": "Fréquence Banane",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/frequencebanane/"
+    "instagram": "https://www.instagram.com/frequencebanane/",
+    "logo": "logos/frequencebanane.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgHgRAECHve/",
@@ -1145,7 +1210,8 @@
     "handle": "cerclebelgelausannois",
     "name": "Cercle Belge Lausannois",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/cerclebelgelausannois/"
+    "instagram": "https://www.instagram.com/cerclebelgelausannois/",
+    "logo": "logos/cerclebelgelausannois.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgDsrkWjn2t/",
@@ -1168,7 +1234,8 @@
     "handle": "agepoly",
     "name": "AGEPoly",
     "campus": "EPFL",
-    "instagram": "https://www.instagram.com/agepoly/"
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIg46qCiht/",
@@ -1191,7 +1258,8 @@
     "handle": "aesc_unil",
     "name": "AESC",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/aesc_unil/"
+    "instagram": "https://www.instagram.com/aesc_unil/",
+    "logo": "logos/aesc_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgPs8fsN40A/",
