@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29T14:17:32+00:00",
+ "generated_at": "2026-11-29T21:14:18+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -139,6 +139,29 @@
    "post_url": "https://www.instagram.com/p/DgCfmONsDAF/",
    "unconfirmed": true,
    "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 87,
+   "title": "Workshop Theory III: Introduction to jazz harmony",
+   "date": "2026-11-30",
+   "start_time": "12:00",
+   "end_date": null,
+   "venue": "Musical Music Room (MEL-1 730), EPFL",
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "workshop",
+   "summary": "Workshop on jazz harmony covering extended chords, jazz standard analysis, and introduction to modal harmony.",
+   "organizer": {
+    "handle": "epfl_musical",
+    "name": "Musical",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/epfl_musical/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgU7YQ3Ea-2/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
   },
   {
    "id": 3,
@@ -532,6 +555,29 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 89,
+   "title": "Soirée Jeu de Rôle",
+   "date": "2026-12-02",
+   "start_time": "19:10",
+   "end_date": null,
+   "venue": "INM 202",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "games",
+   "summary": "Roleplaying games night hosted by JDR Poly.",
+   "organizer": {
+    "handle": "jdr_poly_officiel",
+    "name": "JDRPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/jdr_poly_officiel/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgVRVKjMnJP/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 41,
    "title": "Jamsat Musical: TEK_ONE + Jam",
    "date": "2026-12-02",
@@ -643,6 +689,29 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIM9LHjLA0/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 88,
+   "title": "Steppa Stale: Loz Town Patrol Sound System & Wann Sound",
+   "date": "2026-12-03",
+   "start_time": "19:00",
+   "end_date": null,
+   "venue": "Zelig",
+   "price": "5 CHF / Soutien 7 CHF",
+   "is_free": false,
+   "open_to": "everyone",
+   "category": "party",
+   "summary": "Reggae and sound system party with Loz Town Patrol and Wann Sound.",
+   "organizer": {
+    "handle": "zelig.unil",
+    "name": "Zelig",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/zelig.unil/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgVAml0N87x/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
