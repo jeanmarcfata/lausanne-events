@@ -5,7 +5,8 @@
   const SITE = Object.assign({ name: "What's on · EPFL & UNIL", instagram: "", reportUrl: "", goatcounter: "" },
                              (typeof window !== "undefined" && window.SITE) || {});
   const TZ = "Europe/Zurich";
-  const VIEWS = { today: 1, week: 7, month: 31 };   // how many days each view shows, starting today
+  const VIEWS = { today: 1, week: 7 };              // the list views: how many days they show, starting today
+  const ALL_VIEWS = ["today", "week", "month", "saved"];   // + the month grid and the saved events
   const VIEW_WORDS = { today: "today", week: "this week", month: "this month" };
   // category -> [filter label, card label, emoji]
   const CATS = {
@@ -46,6 +47,13 @@
   const ONGOING = "ongoing";
   function isQuiet(e, day) { return day === ONGOING || !e.start_time || !!e.unconfirmed; }
 
+  // In a day: timed events by time, then quiet ones (unconfirmed by time, then all-day);
+  // ongoing: the ones ending soonest first.
+  function sortDay(evs, g) {
+    const key = e => (g === ONGOING ? e.end_date : (isQuiet(e, g) ? "1" : "0") + (e.start_time || "99:98"));
+    return evs.sort((a, b) => key(a).localeCompare(key(b)) || a.title.localeCompare(b.title));
+  }
+
   // Events to show: [[day, [events...]], ..., ["ongoing", [events...]]]. pinId: an event shown whatever
   // the range and filters (one opened from a shared link).
   function groupEvents(events, today, days, keep, pinId) {
@@ -58,11 +66,89 @@
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(e);
     }
-    // in a day: timed events by time, then quiet ones (unconfirmed by time, then all-day);
-    // ongoing: the ones ending soonest first
-    const key = (e, g) => (g === ONGOING ? e.end_date : (isQuiet(e, g) ? "1" : "0") + (e.start_time || "99:98"));
-    return [...groups.keys()].sort().map(g => [g, groups.get(g).sort((a, b) =>   // "ongoing" sorts after dates
-      key(a, g).localeCompare(key(b, g)) || a.title.localeCompare(b.title))]);
+    return [...groups.keys()].sort().map(g => [g, sortDay(groups.get(g), g)]);   // "ongoing" sorts after dates
+  }
+
+  // ---------- month view: a Monday-to-Sunday grid ("YYYY-MM" months). An event is drawn on its start date
+  // only, and only from today on: events that started earlier and still run (exhibitions) aren't repeated
+  // on every day, they stay in the "Ongoing" list under the grid.
+
+  function monthOf(iso) { return iso.slice(0, 7); }
+  function addMonths(month, n) { const d = utc(`${month}-01`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); }
+  function monthLabel(month) { const d = utc(`${month}-01`); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
+
+  // Weeks of 7 cells, Monday first (null = a day of the month before / after);
+  // each day: { iso, past, today, events (sorted as in the list) }.
+  function monthGrid(month, today, events, keep, pinId) {
+    const byDay = new Map();
+    for (const e of events) {
+      if (monthOf(e.date) !== month || e.date < today || (e.id !== pinId && !keep(e))) continue;
+      if (!byDay.has(e.date)) byDay.set(e.date, []);
+      byDay.get(e.date).push(e);
+    }
+    const first = `${month}-01`, cells = Array((utc(first).getUTCDay() + 6) % 7).fill(null);
+    for (let d = first; monthOf(d) === month; d = addDays(d, 1)) {
+      cells.push({ iso: d, past: d < today, today: d === today, events: sortDay(byDay.get(d) || [], d) });
+    }
+    while (cells.length % 7) cells.push(null);
+    const weeks = [];
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+    return weeks;
+  }
+  // Under the grid: events that started before the month's first day still to come (today, for this
+  // month) and still run then. For this month that's the same "Ongoing" list as in the list views.
+  function monthOngoing(month, today, events, keep, pinId) {
+    const first = `${month}-01`, start = first > today ? first : today;
+    if (monthOf(start) !== month) return [];                   // a month that's over
+    return sortDay(events.filter(e => e.date < start && e.end_date && e.end_date >= start
+                                      && (e.id === pinId || keep(e))), ONGOING);
+  }
+
+  // ---------- saved events (☆), in this browser's localStorage only. Keyed by post link + date, which stay
+  // the same from one run to the next (the database id can change if the Actions cache is lost).
+  const SAVE_KEY = "lausanne-events:saved";
+  function savedKey(e) { return `${e.post_url || "#" + e.id}|${e.date}`; }
+  // storage: window.localStorage (or a stand-in in the tests). Every access is in try/catch: private
+  // browsing and blocked storage throw. ok = false: storage unusable, the page hides the ☆ buttons.
+  function savedStore(storage) {
+    let keys = new Set(), ok = false;
+    function read() {
+      let v = [];
+      try { v = JSON.parse(storage.getItem(SAVE_KEY) || "[]"); } catch (err) { if (!(err instanceof SyntaxError)) return false; }
+      keys = new Set(Array.isArray(v) ? v.filter(k => typeof k === "string") : []);
+      return true;
+    }
+    function write() {
+      try { storage.setItem(SAVE_KEY, JSON.stringify([...keys])); return true; } catch (_) { return false; }
+    }
+    try {
+      storage.setItem(`${SAVE_KEY}:test`, "1");
+      storage.removeItem(`${SAVE_KEY}:test`);
+      ok = read();
+    } catch (_) { ok = false; }
+    return {
+      get ok() { return ok; },
+      has: e => keys.has(savedKey(e)),
+      reload() { if (ok) ok = read(); },                       // another tab changed it
+      toggle(e) {                                               // -> saved now?
+        const k = savedKey(e), on = !keys.has(k);
+        if (on) keys.add(k); else keys.delete(k);
+        if (!write()) { if (on) keys.delete(k); else keys.add(k); ok = false; }
+        return keys.has(k);
+      },
+      // Forget the saved events that are over. One missing from events.json is just not shown (it may come
+      // back on the next run) and is forgotten once its date has passed.
+      prune(events, today) {
+        if (!ok) return;
+        const live = new Map();
+        for (const e of events) live.set(savedKey(e), live.get(savedKey(e)) || !!shownOn(e, today));
+        const n = keys.size;
+        for (const k of [...keys]) {
+          if (live.has(k) ? !live.get(k) : k.slice(k.lastIndexOf("|") + 1) < today) keys.delete(k);
+        }
+        if (keys.size !== n) write();
+      },
+    };
   }
 
   // The card shows the venue up to the first comma only when the rest looks like an address (has a digit):
@@ -94,10 +180,13 @@
                                    : Array.from(words[0] || "?").slice(0, 2);
     return chars.join("").toUpperCase();
   }
-  function avatarHue(handle) {          // FNV-1a hash of the handle -> 0..359. Don't change: colours would move.
+  function fnv1a(s) {                   // small stable hash of a text -> unsigned 32-bit number
     let h = 2166136261;
-    for (const ch of String(handle || "").toLowerCase()) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
-    return (h >>> 0) % 360;
+    for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function avatarHue(handle) {          // hash of the handle -> 0..359. Don't change: colours would move.
+    return fnv1a(String(handle || "").toLowerCase()) % 360;
   }
   function initialsBadge(ini, hue) {
     return `<span class="avatar initials" style="--h:${Number(hue) || 0}" aria-hidden="true">${esc(ini)}</span>`;
@@ -108,8 +197,8 @@
     return `<img class="avatar" src="${o.logo}" alt="" width="32" height="32" loading="lazy" decoding="async" ` +
            `data-i="${esc(ini)}" data-h="${hue}">`;
   }
-  function summaryText(n, free, view) {
-    const when = VIEW_WORDS[view] || "";
+  function summaryText(n, free, view, monthName) {      // monthName: "in December" in the month grid
+    const when = monthName ? `in ${monthName}` : VIEW_WORDS[view] || "";
     if (!n) return `No events ${when}`;
     return `${n} event${n === 1 ? "" : "s"} ${when}${free ? ` · ${free} free` : ""}`;
   }
@@ -145,10 +234,9 @@
     }
     return out;
   }
-  function icsText(e, now) {
-    const compact = iso => iso.replace(/-/g, "");
-    const two = n => String(n).padStart(2, "0");
-    const stamp = (now || new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const compact = iso => iso.replace(/-/g, "");
+  const two = n => String(n).padStart(2, "0");
+  function icsEvent(e, stamp) {
     let when;
     if (e.start_time) {               // known time: 2 hours, Lausanne time
       const [h, m] = e.start_time.split(":").map(Number);
@@ -162,12 +250,21 @@
     }
     const desc = [e.summary, e.price && `Price: ${e.price}`, e.organizer.name && `By ${e.organizer.name}`,
                   `Check the original post before going: ${e.post_url}`].filter(Boolean).join("\n");
-    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//lausanne-events//EN", "CALSCALE:GREGORIAN",
-      "METHOD:PUBLISH", ...VTIMEZONE, "BEGIN:VEVENT", `UID:event-${e.id}-${compact(e.date)}@lausanne-events`,
+    // UID from the post link + date (+ time and title, for several events of one post): the same event
+    // keeps its UID from one run to the next, so importing it again updates it instead of doubling it.
+    const uid = fnv1a(`${savedKey(e)}|${e.start_time || ""}|${e.title}`).toString(36);
+    return ["BEGIN:VEVENT", `UID:event-${uid}-${compact(e.date)}@lausanne-events`,
       `DTSTAMP:${stamp}`, ...when, `SUMMARY:${icsEscape(e.title)}`, e.venue && `LOCATION:${icsEscape(e.venue)}`,
-      `DESCRIPTION:${icsEscape(desc)}`, /^https:\/\//.test(e.post_url || "") && `URL:${e.post_url}`,
-      "END:VEVENT", "END:VCALENDAR"].filter(Boolean).map(icsFold).join("\r\n") + "\r\n";
+      `DESCRIPTION:${icsEscape(desc)}`, /^https:\/\//.test(e.post_url || "") && `URL:${e.post_url}`, "END:VEVENT"];
   }
+  // One calendar file for one or several events (the Lausanne time zone defined once).
+  function icsCalendar(evs, now) {
+    const stamp = (now || new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//lausanne-events//EN", "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH", ...VTIMEZONE, ...evs.flatMap(e => icsEvent(e, stamp)), "END:VCALENDAR"]
+      .filter(Boolean).map(icsFold).join("\r\n") + "\r\n";
+  }
+  function icsText(e, now) { return icsCalendar([e], now); }
 
   // ---------- small helpers
 
@@ -182,8 +279,9 @@
   function norm(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 
   // Exposed for testing with Node (selftest_site.js); the page itself doesn't use it.
-  const logic = { zurichToday, addDays, dayLabel, shownOn, isQuiet, groupEvents, shortVenue, campusMatch, catOf,
-                  orgLabel, initials, avatarHue, avatar, summaryText, ago, icsText, esc, safeUrl, norm };
+  const logic = { zurichToday, addDays, dayLabel, shownOn, isQuiet, groupEvents, monthGrid, monthOngoing, addMonths,
+                  monthLabel, savedKey, savedStore, shortVenue, campusMatch, catOf, orgLabel, initials, avatarHue, avatar,
+                  summaryText, ago, icsText, icsCalendar, esc, safeUrl, norm };
   if (typeof module !== "undefined" && module.exports) { module.exports = logic; return; }
 
   // ---------- the page
@@ -191,8 +289,15 @@
   const $ = id => document.getElementById(id);
   const list = $("list"), filtersEl = $("filters"), qEl = $("q"), clearEl = $("clear");
   const typeBtn = $("type-btn"), menuEl = $("type-menu"), searchBtn = $("search-btn");
-  const state = { view: "week", free: false, campus: new Set(), cats: new Set(), q: "", open: new Set(), pin: null };
-  let events = [], byId = new Map(), today = zurichToday();
+  // month: the month shown in the grid ("YYYY-MM"); day: the day picked in it (its events under the grid)
+  const state = { view: "week", free: false, campus: new Set(), cats: new Set(), q: "", open: new Set(), pin: null,
+                  month: null, day: null };
+  let events = [], byId = new Map(), today = zurichToday(), lastMonth = monthOf(today);
+  let storage = null;
+  try { storage = window.localStorage; } catch (_) { /* blocked: no saving */ }
+  const saved = savedStore(storage);
+  const savedEvents = () => (saved.ok ? events.filter(e => saved.has(e) && shownOn(e, today)) : []);
+  const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
   const filtersOn = () => state.free || state.campus.size > 0 || state.cats.size > 0 || state.q !== "";
 
@@ -204,8 +309,8 @@
     return true;
   }
 
-  function dayHeading(d) {
-    if (d === ONGOING) return `Ongoing <span class="sub">· running now</span>`;
+  function dayHeading(d, later) {
+    if (d === ONGOING) return `Ongoing <span class="sub">· ${later ? "started earlier, still running" : "running now"}</span>`;
     const dt = utc(d), date = `<span class="sub">${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]}</span>`;
     if (d === today) return `<span class="hot">Today</span> ${date}`;
     if (d === addDays(today, 1)) return `Tomorrow ${date}`;
@@ -229,6 +334,11 @@
     if (e.end_date && !ongoing) tags.push(`<span class="tag">until ${dayMonth(e.end_date)}</span>`);
     if (e.unconfirmed) {
       tags.push(`<span class="tag warn" title="${esc(e.unconfirmed_reason || "some details may be wrong")}">Unconfirmed</span>`);
+    }
+    if (saved.ok) {
+      const on = saved.has(e);
+      tags.push(`<button type="button" class="star" data-act="save" aria-pressed="${on}" aria-label="Save" ` +
+                `title="${on ? "Saved" : "Save"}">${on ? "★" : "☆"}</button>`);
     }
 
     const venue = shortVenue(e.venue);
@@ -267,14 +377,87 @@
 </article>`;
   }
 
+  function groupsHtml(groups, later) {
+    return groups.map(([d, evs]) =>
+      `<section class="day-group"><h2 class="day">${dayHeading(d, later)}</h2>\n${evs.map(e => card(e, d)).join("\n")}</section>`
+    ).join("\n");
+  }
+
+  // One day of the month grid. Phones: coloured dots (one per category) + the count; wide screens: up to 3
+  // titles + "+N more". The day's button covers the whole cell; the titles sit on top of it.
+  function dayCell(c) {
+    const n = c.events.length, num = Number(c.iso.slice(8)), sel = c.iso === state.day;
+    const cls = ["cd", c.past && "past", c.today && "today", sel && "sel"].filter(Boolean).join(" ");
+    if (c.past) return `<li class="${cls}"><span class="cd-num">${num}</span></li>`;
+    const label = `${dayLabel(c.iso)}${c.today ? ", today" : ""}: ${n ? `${n} event${n === 1 ? "" : "s"}` : "no events"}`;
+    const dots = [...new Set(c.events.map(catOf))].slice(0, 3).map(k => `<i class="cat-${k}"></i>`).join("");
+    const titles = c.events.slice(0, 3).map(e =>
+      `<button type="button" class="cd-ev cat-${catOf(e)}" data-open="${e.id}" title="${esc([e.start_time, e.title].filter(Boolean).join(" · "))}">${esc(e.title)}</button>`)
+      .join("") + (n > 3 ? `<button type="button" class="cd-more" data-day="${c.iso}">+${n - 3} more</button>` : "");
+    return `<li class="${cls}"><button type="button" class="cd-hit" data-day="${c.iso}" aria-pressed="${sel}" aria-label="${label}"></button>` +
+      `<span class="cd-num" aria-hidden="true">${num}</span>` +
+      (n ? `<span class="cd-dots" aria-hidden="true">${dots}<b>${n}</b></span><span class="cd-titles">${titles}</span>` : "") + `</li>`;
+  }
+
+  // -> [html, events shown, summary words]
+  function monthView() {
+    const m = state.month, weeks = monthGrid(m, today, events, keep, state.pin);
+    const ongoing = monthOngoing(m, today, events, keep, state.pin);
+    const days = weeks.flat().filter(Boolean), pick = days.find(c => c.iso === state.day && !c.past);
+    const nav = (n, label, ok) => `<button type="button" class="cal-nav" data-month="${n}" aria-label="${label}"${ok ? "" : " disabled"}>${n < 0 ? "‹" : "›"}</button>`;
+    const grid = `<section class="cal" aria-label="${monthLabel(m)}">
+  <div class="cal-head">${nav(-1, "Previous month", m > monthOf(today))}<h2 class="cal-title">${monthLabel(m)}</h2>${nav(1, "Next month", m < lastMonth)}</div>
+  <ol class="cal-wd" aria-hidden="true">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<li>${d}</li>`).join("")}</ol>
+  <ol class="cal-grid">${weeks.flat().map(c => (c ? dayCell(c) : `<li class="cd out" aria-hidden="true"></li>`)).join("")}</ol>
+</section>`;
+    const panel = !pick ? `<p class="state small" id="cal-day">Pick a day to see its events.</p>`
+      : `<section class="day-group" id="cal-day"><h2 class="day">${dayHeading(pick.iso)}</h2>\n` +
+        (pick.events.length ? pick.events.map(e => card(e, pick.iso)).join("\n")
+          : `<p class="state small">Nothing on this day${filtersOn() ? " with these filters" : ""}.</p>`) + `</section>`;
+    const html = grid + panel + (ongoing.length ? groupsHtml([[ONGOING, ongoing]], m > monthOf(today)) : "");
+    return [html, days.flatMap(c => c.events).concat(ongoing), MONTHS[Number(m.slice(5)) - 1]];
+  }
+
+  function savedView() {
+    const evs = savedEvents();
+    const head = `<div class="saved-head"><p class="saved-note">Saved on this device only.</p>` +
+      (evs.length ? `<button type="button" class="btn primary" data-act="ics-all">Add all to my calendar</button>` : "") + `</div>`;
+    return head + (evs.length ? groupsHtml(groupEvents(evs, today, 36500, () => true))
+      : `<p class="state">Nothing saved yet. Tap ☆ on an event to keep it here.</p>`);
+  }
+
+  function updateSavedTab() {
+    const n = savedEvents().length;
+    $("saved-tab").hidden = !saved.ok;
+    $("saved-n").textContent = n ? ` (${n})` : "";
+  }
+
   function render() {
-    const groups = groupEvents(events, today, VIEWS[state.view], keep, state.pin);
-    const shown = groups.flatMap(g => g[1]);
-    $("summary").textContent = summaryText(shown.length, shown.filter(e => e.is_free === true).length, state.view);
-    clearEl.hidden = !filtersOn();
-    list.innerHTML = groups.length ? groups.map(([d, evs]) =>
-      `<section class="day-group"><h2 class="day">${dayHeading(d)}</h2>\n${evs.map(e => card(e, d)).join("\n")}</section>`
-    ).join("\n") : `<p class="state">Nothing here yet — try another filter.</p>`;
+    if (state.view === "saved" && !saved.ok) setView("week");
+    if (state.view === "month") {                   // keep the grid between this month and the last with events
+      if (!state.month || state.month < monthOf(today)) state.month = monthOf(today);
+      if (state.month > lastMonth) state.month = lastMonth;
+    }
+    updateSavedTab();
+    const onSaved = state.view === "saved";
+    filtersEl.hidden = onSaved;
+    clearEl.hidden = onSaved || !filtersOn();
+    if (onSaved) {
+      const n = savedEvents().length;
+      $("summary").textContent = n ? `${n} saved event${n === 1 ? "" : "s"}` : "No saved events";
+      list.innerHTML = savedView();
+    } else {
+      let html, shown, monthName;
+      if (state.view === "month") {
+        [html, shown, monthName] = monthView();
+      } else {
+        const groups = groupEvents(events, today, VIEWS[state.view], keep, state.pin);
+        shown = groups.flatMap(g => g[1]);
+        html = groups.length ? groupsHtml(groups) : `<p class="state">Nothing here yet — try another filter.</p>`;
+      }
+      $("summary").textContent = summaryText(shown.length, shown.filter(e => e.is_free === true).length, state.view, monthName);
+      list.innerHTML = html;
+    }
 
     document.querySelectorAll("[data-chip]").forEach(b => {
       const [kind, val] = b.dataset.chip.split(":");
@@ -320,7 +503,9 @@
   }
 
   function setView(v, fromUser) {
-    state.view = VIEWS[v] ? v : "week";
+    state.view = ALL_VIEWS.includes(v) && (v !== "saved" || saved.ok) ? v : "week";
+    if (state.view === "month" && (fromUser || !state.month)) { state.month = monthOf(today); state.day = today; }
+    if (state.view === "saved") setMenu(false);
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === state.view));
     if (fromUser) {
       state.pin = null;
@@ -331,11 +516,11 @@
     }
   }
 
-  function downloadIcs(e) {
-    const url = URL.createObjectURL(new Blob([icsText(e)], { type: "text/calendar;charset=utf-8" }));
+  function downloadIcs(evs, name) {
+    const url = URL.createObjectURL(new Blob([icsCalendar(evs)], { type: "text/calendar;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = (norm(e.title).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "event") + ".ics";
+    a.download = (norm(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "event") + ".ics";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -359,23 +544,57 @@
     catch (_) { window.prompt("Copy this link:", url); }
   }
 
+  // Open an event's card and bring it into view.
+  function showCard(id) {
+    state.open.add(id);
+    render();
+    const art = $(`event-${id}`);
+    if (art) {
+      art.scrollIntoView({ block: "start" });
+      art.classList.add("flash");
+      setTimeout(() => art.classList.remove("flash"), 2500);
+    }
+  }
+
   // A shared link (…#event-42): show that event, open, even if it's outside the chosen range.
   function openFromHash() {
     const m = location.hash.match(/^#event-(\d+)$/);
     const e = m && byId.get(Number(m[1]));
     const d = e && shownOn(e, today);
     if (!d) return;
-    const fits = Object.keys(VIEWS).find(v => d <= addDays(today, VIEWS[v] - 1));
-    if (!fits || VIEWS[fits] > VIEWS[state.view]) setView(fits || "month");
-    state.pin = e.id;
-    state.open.add(e.id);
-    render();
-    const art = $(`event-${e.id}`);
-    if (art) {
-      art.scrollIntoView({ block: "start" });
-      art.classList.add("flash");
-      setTimeout(() => art.classList.remove("flash"), 2500);
+    const fits = v => VIEWS[v] && d <= addDays(today, VIEWS[v] - 1);
+    if (!fits(state.view) && state.view !== "month" && !(state.view === "saved" && saved.has(e))) {
+      setView(fits("week") ? "week" : "month");
     }
+    if (state.view === "month") { state.month = monthOf(d); state.day = d; }
+    state.pin = e.id;
+    showCard(e.id);
+  }
+
+  // Month grid: a day picked (its events go under the grid), or the month changed.
+  function pickDay(iso) {
+    state.day = iso;
+    render();
+    const hit = list.querySelector(`.cd-hit[data-day="${iso}"]`);
+    if (hit) hit.focus({ preventScroll: true });
+    const panel = $("cal-day");                         // low on the screen (phones): bring the day's events up
+    if (panel && panel.getBoundingClientRect().top > innerHeight / 2) panel.scrollIntoView({ block: "start", behavior: smooth() });
+  }
+  function shiftMonth(n) {
+    state.month = addMonths(state.month, n);
+    state.day = state.month === monthOf(today) ? today : null;
+    render();
+    const btn = list.querySelector(`.cal-nav[data-month="${n}"]:not([disabled])`) || list.querySelector(".cal-nav:not([disabled])");
+    if (btn) btn.focus({ preventScroll: true });
+  }
+
+  function toggleSaved(e, btn) {
+    const on = saved.toggle(e);
+    if (!saved.ok || state.view === "saved") { render(); return; }   // storage failed, or the card leaves the list
+    btn.setAttribute("aria-pressed", on);
+    btn.title = on ? "Saved" : "Save";
+    btn.textContent = on ? "★" : "☆";
+    updateSavedTab();
   }
 
   function wire() {
@@ -425,15 +644,22 @@
       render();
     });
     list.addEventListener("click", ev => {
-      const art = ev.target.closest(".ev");
+      const t = ev.target, nav = t.closest("[data-month]"), title = t.closest("[data-open]"), day = t.closest("[data-day]");
+      if (nav) return shiftMonth(Number(nav.dataset.month));
+      if (title) { state.day = byId.get(Number(title.dataset.open)).date; return showCard(Number(title.dataset.open)); }
+      if (day) return pickDay(day.dataset.day);
+      if (t.closest('[data-act="ics-all"]')) return downloadIcs(savedEvents(), "saved-events");
+      const art = t.closest(".ev");
       if (!art) return;
-      const act = ev.target.closest("[data-act]");
+      const act = t.closest("[data-act]");
       if (act) {
         const e = byId.get(Number(art.dataset.id));
-        act.dataset.act === "ics" ? downloadIcs(e) : share(e, act);
+        if (act.dataset.act === "save") toggleSaved(e, act);
+        else if (act.dataset.act === "ics") downloadIcs([e], e.title);
+        else share(e, act);
         return;
       }
-      if (ev.target.closest("a") || ev.target.closest(".ev-details")) return;
+      if (t.closest("a") || t.closest(".ev-details")) return;
       toggle(art);
     });
     list.addEventListener("error", ev => {               // a picture that won't load: the initials instead
@@ -442,7 +668,10 @@
     }, true);
     window.addEventListener("hashchange", openFromHash);
     document.addEventListener("visibilitychange", () => {   // page left open past midnight
-      if (!document.hidden && zurichToday() !== today) { today = zurichToday(); render(); }
+      if (!document.hidden && zurichToday() !== today) { today = zurichToday(); saved.prune(events, today); render(); }
+    });
+    window.addEventListener("storage", ev => {             // saved in another tab
+      if (ev.key === SAVE_KEY || ev.key === null) { saved.reload(); render(); }
     });
   }
 
@@ -466,6 +695,8 @@
       return e;
     });
     byId = new Map(events.map(e => [e.id, e]));
+    lastMonth = events.reduce((m, e) => (monthOf(e.date) > m ? monthOf(e.date) : m), monthOf(today));
+    saved.prune(events, today);                      // saved events that are over disappear quietly
     const when = ago(data.generated_at);
     $("updated").textContent = when ? `Updated ${when}` : "";
     buildTypeMenu();

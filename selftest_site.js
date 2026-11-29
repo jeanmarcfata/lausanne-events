@@ -41,6 +41,80 @@ ok(ids(g(31)).includes(7) && !ids(week).includes(7), "month includes 20 Dec, wee
 ok(!ids(g(31)).includes(8) && ids(g(31, all, 8)).includes(8), "event from a shared link shown even beyond the range");
 ok(ids(g(7, e => e.id === 6)).join() === "6", "filter applied");
 
+// month grid (same sample events; today = Sat 28 Nov 2026)
+const cells = weeks => weeks.flat().filter(Boolean);
+const ofDay = (weeks, iso) => cells(weeks).find(c => c.iso === iso);
+const dec = L.monthGrid("2026-12", T, evs, all);
+ok(dec.length === 5 && dec.every(w => w.length === 7) && dec[0][0] === null && dec[0][1].iso === "2026-12-01"
+   && dec[4][3].iso === "2026-12-31" && dec[4][4] === null && cells(dec).length === 31,
+   "December 2026: 5 rows Monday to Sunday, 1 Dec on Tuesday, 31 Dec on Thursday");
+ok(ofDay(dec, "2026-12-02").events.map(e => e.id).join() === "12" && ofDay(dec, "2026-12-03").events.length === 0
+   && ofDay(dec, "2026-12-04").events.length === 1 && ofDay(dec, "2026-12-20").events.length === 1
+   && cells(dec).reduce((n, c) => n + c.events.length, 0) === 3, "day counts: a 2-day event only on its first day");
+ok(!cells(dec).some(c => c.events.some(e => e.id === 2 || e.id === 11))
+   && L.monthOngoing("2026-12", T, evs, all).map(e => e.id).join() === "11,2",
+   "running exhibitions aren't drawn on every day: they're listed once under the grid ('Ongoing')");
+const nov = L.monthGrid("2026-11", T, evs, all);
+ok(nov.length === 6 && nov[0].slice(0, 6).every(c => c === null) && nov[0][6].iso === "2026-11-01",
+   "November 2026: 6 rows (1 Nov is a Sunday)");
+ok(L.monthGrid("2027-02", T, evs, all).length === 4 && L.monthGrid("2027-02", T, evs, all)[0][0].iso === "2027-02-01",
+   "February 2027 starts on a Monday: 4 rows, no empty cell before it");
+const n27 = ofDay(nov, "2026-11-27"), n28 = ofDay(nov, T);
+ok(n27.past && !n27.events.length && n28.today && !n28.past && n28.events.map(e => e.id).join() === "5,4,10,3",
+   "past days: greyed, no events; today: highlighted, its events in the list order");
+ok(L.monthOngoing("2026-11", T, evs, all).map(e => e.id).join() === week[3][1].map(e => e.id).join()
+   && !cells(nov).some(c => c.events.some(e => e.id === 2 || e.id === 11 || e.id === 9)),
+   "this month: same 'Ongoing' list as the week view, never repeated in the grid");
+ok(cells(L.monthGrid("2026-12", T, evs, e => e.id === 6)).reduce((n, c) => n + c.events.length, 0) === 1
+   && ofDay(L.monthGrid("2026-12", T, evs, e => e.id === 6, 7), "2026-12-20").events.length === 1
+   && L.monthOngoing("2026-10", T, evs, all).length === 0, "filters/search apply to the grid; a shared event still shows");
+ok(L.addMonths("2026-12", 1) === "2027-01" && L.addMonths("2027-01", -1) === "2026-12" && L.monthLabel("2027-01") === "January 2027",
+   "month arrows: December -> January 2027 and back");
+ok(L.summaryText(14, 5, "month", "December") === "14 events in December · 5 free", "month summary: '14 events in December'");
+
+// saved events (☆) in localStorage
+function fakeStorage(fail) {
+  const m = new Map();
+  return { m, getItem: k => (m.has(k) ? m.get(k) : null),
+           setItem: (k, v) => { if (fail && fail(k)) throw new Error("QuotaExceededError"); m.set(k, String(v)); },
+           removeItem: k => m.delete(k) };
+}
+const post = (id, date, extra) => Object.assign({ id, title: "S" + id, date, start_time: "20:00", end_date: null,
+  post_url: `https://www.instagram.com/p/P${id}/`, organizer: {} }, extra);
+const sa = post(1, "2026-12-04"), sb = post(2, "2026-11-27"), sc = post(3, "2026-12-10"), sd = post(4, "2026-11-20");
+const se = post(5, "2026-11-19", { end_date: "2027-04-24" });
+const st = fakeStorage(), S = L.savedStore(st);
+ok(S.ok && !S.has(sa) && S.toggle(sa) === true && S.has(sa) && L.savedStore(st).has(sa), "save: kept in storage (a reload still has it)");
+ok(S.toggle(sa) === false && !S.has(sa) && !L.savedStore(st).has(sa), "unsave: gone from storage too");
+ok(L.savedKey(sa) === "https://www.instagram.com/p/P1/|2026-12-04" && S.toggle(sa)
+   && S.has(Object.assign({}, sa, { id: 999 })) && !S.has(Object.assign({}, sa, { date: "2026-12-05" })),
+   "key = post link + date: still saved when a new run gives the event another id");
+[sb, sc, sd, se].forEach(e => S.toggle(e));
+S.prune([sa, sb, se], T);                                   // sc, sd no longer in events.json
+const kept = JSON.parse(st.m.get("lausanne-events:saved"));
+ok(S.has(sa) && S.has(se) && !S.has(sb) && !S.has(sd) && S.has(sc) && kept.length === 3,
+   "over (27 Nov) or gone and past (20 Nov): forgotten; still running: kept; gone but future: kept, not shown");
+ok(!L.savedStore(null).ok && !L.savedStore({ getItem() { throw new Error("SecurityError"); },
+   setItem() { throw new Error("SecurityError"); }, removeItem() {} }).ok, "storage blocked: ok = false (the ☆ buttons are hidden)");
+const full = L.savedStore(fakeStorage(k => k === "lausanne-events:saved"));
+ok(full.ok && full.toggle(sa) === false && !full.ok, "storage full when saving: nothing saved, ok = false");
+const bad = fakeStorage();
+bad.setItem("lausanne-events:saved", "{not json");
+ok(L.savedStore(bad).ok && !L.savedStore(bad).has(sa), "unreadable saved data: starts empty, saving still works");
+
+// "Add all to my calendar": one file, several events
+const nowS = new Date("2026-11-28T10:00:00Z");
+const multi = L.icsCalendar([sa, sc, Object.assign(post(6, "2026-12-04"), { start_time: null })], nowS);
+const count = (s, x) => s.split(x).length - 1;
+ok(count(multi, "BEGIN:VEVENT") === 3 && count(multi, "BEGIN:VTIMEZONE") === 1 && count(multi, "BEGIN:VCALENDAR") === 1
+   && multi.includes("DTSTART;TZID=Europe/Zurich:20261210T200000") && multi.includes("DTSTART;VALUE=DATE:20261204"),
+   "combined .ics: 3 events, the Europe/Zurich time zone once");
+const uids = multi.split("\r\n").filter(l => l.startsWith("UID:"));
+ok(new Set(uids).size === 3 && L.icsCalendar([Object.assign({}, sa, { id: 999 })], nowS).includes(uids[0]),
+   "event UIDs differ, and don't depend on the database id (importing again updates instead of doubling)");
+ok(L.icsText(sa, nowS) === L.icsCalendar([sa], nowS) && multi.endsWith("\r\n")
+   && multi.split("\r\n").every(l => Buffer.byteLength(l) <= 75), "single-event file = the same format; lines folded");
+
 ok(L.ago("2026-11-28T05:00:00Z", Date.parse("2026-11-28T07:10:00Z")) === "2 hours ago", "'2 hours ago'");
 ok(L.ago("2026-11-27T05:00:00Z", Date.parse("2026-11-28T07:10:00Z")) === "yesterday", "'yesterday'");
 ok(L.esc('<img src=x onerror="a">') === "&lt;img src=x onerror=&quot;a&quot;&gt;" && L.safeUrl("javascript:alert(1)") === "#",

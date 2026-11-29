@@ -70,9 +70,16 @@ window.SITE = {
 ### What the user sees (top to bottom)
 
 1. **Header**: site name, and small grey text "Updated 2 hours ago" (from `generated_at`).
-2. **View switch** (segmented control, sticky under the header): **Today · This week · This month**.
-   Default: This week. The choice is kept in the URL (`?view=today|week|month`) so a link like
+2. **View switch** (segmented control, sticky under the header): **Today · This week · Month · Saved (N)**.
+   Default: This week. The choice is kept in the URL (`?view=today|week|month|saved`) so a link like
    `…/?view=week` can go in the Instagram bio.
+   - **Month**: a Monday-to-Sunday grid with ‹ › arrows (from the current month to the last month with
+     events). Phones: coloured dots per category + a count; tapping a day lists its events under the grid.
+     Wide screens: up to 3 titles per day + "+N more". Today highlighted, past days greyed, filters apply.
+     An event is drawn on its start date only; running exhibitions stay in the "Ongoing" list under it.
+   - **Saved**: events starred with ☆ on their card, kept in localStorage only ("Saved on this device
+     only"), keyed by `post_url` + `date` (the id can change between runs). "Add all to my calendar"
+     downloads one .ics. Over / vanished events drop out quietly. No storage: no ☆ and no Saved tab.
 3. **Filters** (one horizontally scrollable row of chips under the switch):
    - **Free**
    - **EPFL**, **UNIL** (by the organizer's campus; "EPFL + UNIL" counts for both)
@@ -114,7 +121,7 @@ window.SITE = {
   the organiser's profile picture (`organizer.logo`, 96 px file shown as a 32 px circle, lazy-loaded,
   `alt=""`), else a circle with its initials, coloured from the handle.
 - If `goatcounter` is set, add GoatCounter's script (no cookies); otherwise no analytics at all.
-- Not now (only if Jean Marc asks later): month grid calendar, accounts/login, favourites, a mobile app.
+- Not now (only if Jean Marc asks later): accounts/login, saving across devices, a mobile app.
 
 ## Phase 4 — Turn on GitHub Pages and check
 - Enable Pages: source "Deploy from a branch", branch `main`, folder `/docs`
