@@ -37,6 +37,13 @@ MAX_MENTIONS = 5                      # @mentions in the caption: only the highl
 MAX_TAGS = 20                         # Instagram's "Tag people" limit per photo
 MAX_CAPTION = 2200                    # Instagram's caption length limit
 MAX_SLIDES = 20                       # Instagram's carousel limit
+
+# On the old address (GitHub Pages, *.github.io/lausanne-events/...): go to the same page, query and #part on
+# the official one. The test is on the host name only, so it can't run on pages.dev (or anywhere else).
+# The same <script> is the first thing in docs/index.html's <head> (the selftest checks they match).
+REDIRECT_JS = (r'if (/\.github\.io$/i.test(location.hostname)) location.replace("' + config.SITE_URL + '" + '
+               r'(location.pathname.replace(/^\/lausanne-events(?=\/|$)/, "") || "/") + location.search + location.hash);')
+REDIRECT = f"<script>{REDIRECT_JS}</script>"
 HASHTAGS = "#EPFL #UNIL #Lausanne #vieetudiante #studentlife"
 
 # the website's light colours (docs/style.css)
@@ -624,6 +631,7 @@ def week_html(start, files, caption, data_date, tags, left=()):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+{REDIRECT}
 <title>{html.escape(title)}</title>
 <style>
   body {{ margin: 0; background: #f7f4ef; color: #1c1915;
@@ -662,6 +670,7 @@ def week_html(start, files, caption, data_date, tags, left=()):
 <main>
 <h1>{html.escape(title)}</h1>
 <p class="sub">{n} slides · données du {html.escape(data_date)} · <a href="#caption">Légende ↓</a></p>
+<p class="tip">Lien en bio : <a href="{config.SITE_URL}/">{config.SITE_URL.split("://", 1)[1]}</a></p>
 <p class="tip">Sur iPhone : appui long sur une image → « Ajouter à Photos ». Les organisateurs à taguer
 (« Identifier des personnes ») sont sous chaque slide : « Copier » copie le nom à coller dans la recherche.</p>
 {warn and '<p class="warn">Voir les remarques sous la légende.</p>'}

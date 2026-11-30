@@ -531,11 +531,47 @@ def main():
     head = (config.SITE_DIR / "index.html").read_text(encoding="utf-8")
     manifest = json.loads((config.SITE_DIR / "site.webmanifest").read_text(encoding="utf-8"))
     check('href="favicon.ico"' in head and 'href="apple-touch-icon.png"' in head and 'href="site.webmanifest"' in head
-          and '<meta property="og:image" content="https://jeanmarcfata.github.io/lausanne-events/og-image.png">' in head
+          and f'<meta property="og:image" content="{config.SITE_URL}/og-image.png">' in head
+          and f'<meta property="og:url" content="{config.SITE_URL}/">' in head
+          and f'<link rel="canonical" href="{config.SITE_URL}/">' in head
           and 'property="og:title"' in head and 'name="twitter:card" content="summary_large_image"' in head
           and "data:image/svg" not in head
           and all((config.SITE_DIR / i["src"]).is_file() for i in manifest["icons"]),
-          "index.html: favicon, iPhone icon, manifest and og:image (full address) for link previews")
+          "index.html: favicon, iPhone icon, manifest, canonical and og:image on the official address")
+
+    print("Official address (Cloudflare Pages) and the old one (GitHub Pages)")
+    check(config.SITE_URL == "https://leplan-lausanne.pages.dev", "official address: https://leplan-lausanne.pages.dev")
+    texts = {f: (config.ROOT / f).read_text(encoding="utf-8")
+             for f in ("docs/index.html", "README.md", "CLAUDE.md", "share.py", "docs/app.js", "eventsbot/digest.py")}
+    stale = [f for f, t in texts.items() if re.search(r"https?://[\w.-]*github\.io", t)]
+    check(not stale, "no link to the old github.io address left (only the redirect's host test)" + (f": {stale}" if stale else ""))
+    week_page = (out / "week.html").read_text(encoding="utf-8")
+    check(share.REDIRECT in head and head.index(share.REDIRECT) < head.index("<title>") < head.index("app.js")
+          and share.REDIRECT in week_page and week_page.index(share.REDIRECT) < week_page.index("<title>")
+          and f'href="{config.SITE_URL}/"' in week_page,
+          "the same redirect runs first in index.html and week.html; week.html links the official address")
+    if node:
+        cases = [("jeanmarcfata.github.io", "/lausanne-events/", "?view=month", "#event-12"),
+                 ("jeanmarcfata.github.io", "/lausanne-events/share/week.html", "?x=1", ""),
+                 ("JeanMarcFata.GitHub.IO", "/lausanne-events", "", ""),
+                 ("leplan-lausanne.pages.dev", "/", "?view=month", ""),
+                 ("leplan-lausanne.pages.dev", "/lausanne-events/share/week.html", "", ""),
+                 ("1a2b3c4d.leplan-lausanne.pages.dev", "/", "", ""),
+                 ("github.io.example.com", "/lausanne-events/", "", ""),
+                 ("localhost", "/lausanne-events/", "", ""), ("", "/C:/site/index.html", "", "")]
+        harness = ("const code = require('fs').readFileSync(0, 'utf8');"
+                   "console.log(JSON.stringify(" + json.dumps(cases) + ".map(([hostname, pathname, search, hash]) => {"
+                   "let to = null; new Function('location', code)({hostname, pathname, search, hash, "
+                   "replace(u) { to = u; }}); return to; })));")
+        r = subprocess.run([node, "-e", harness], input=share.REDIRECT_JS, capture_output=True, text=True,
+                           encoding="utf-8")
+        got = json.loads(r.stdout or "null")
+        check(got == [f"{config.SITE_URL}/?view=month#event-12", f"{config.SITE_URL}/share/week.html?x=1",
+                      f"{config.SITE_URL}/", None, None, None, None, None, None],
+              "redirect: *.github.io/lausanne-events/<path>?<query>#<part> -> the same on pages.dev; never on "
+              "pages.dev (previews too), localhost, a file, or a look-alike host" + ("" if got else "\n" + r.stderr))
+    else:
+        print("  skip redirect test (Node.js not installed)")
 
     print("Holiday pause (FETCH_PAUSE)")
     xmas = "2026-12-20..2027-01-04"

@@ -10,6 +10,10 @@ Instagram (via Apify)  ->  AI reads caption + flyer (Gemini)  ->  events databas
 
 Runs on your laptop. Free: Apify's free plan + Gemini's free tier. No credit card needed for either.
 
+**The website: https://leplan-lausanne.pages.dev** (Cloudflare Pages, free plan; it deploys `docs/` by itself
+after every push to `main`, the bot's commits included). The old address, `jeanmarcfata.github.io/lausanne-events`
+(GitHub Pages, still on), sends visitors to the same page on the new one.
+
 ---
 
 ## Your steps (about 20 minutes, once)
@@ -127,7 +131,7 @@ Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
 ### Weekly Instagram carousel
 Every Sunday at 15:00 UTC (16:00 in Lausanne in winter) GitHub runs **Weekly carousel** (`share.yml`): `share.py`
 reads `docs/events.json` and makes the carousel for the coming Monday → Sunday in `docs/share/`. You post it by hand:
-open **https://jeanmarcfata.github.io/lausanne-events/share/week.html** on your phone (not linked from the
+open **https://leplan-lausanne.pages.dev/share/week** on your phone (not linked from the
 site), save the slides (download link under each, or long-press → "Add to Photos"), then tap **Copy** under
 the caption and paste it in Instagram. Under each slide, "À taguer sur cette slide" lists the organisers to
 tag on that photo with Instagram's **Tag people** (each one's **Copier** button copies the handle to paste in
@@ -243,7 +247,7 @@ icons.py               site icons + link-preview picture from leplan-logo-1080.p
 fonts/                 Inter, the carousel's font (SIL Open Font License, OFL.txt)
 logos.py               downloads the profile pictures into docs/logos/ (--tidy: converts yours)
 logos_optout.txt       accounts whose picture must not be shown
-docs/                  the website (GitHub Pages); settings in docs/config.js
+docs/                  the website (Cloudflare Pages, + GitHub Pages redirecting to it); settings in docs/config.js
 .github/workflows/update.yml  runs the bot on GitHub every 3 days and publishes docs/events.json
 .github/workflows/logos.yml   "Download logos": manual only, downloads the missing profile pictures
 .github/workflows/share.yml   "Weekly carousel": Sundays 15:00 UTC, makes docs/share/ and commits it

@@ -71,7 +71,10 @@ FETCH_PAUSE = os.getenv("FETCH_PAUSE", "2026-12-20..2027-01-04").strip()
 # cost (APIFY_USD_PER_ROW per account asked, +20% for accounts with several new posts) plus this margin.
 APIFY_USD_PER_ROW = _float("APIFY_USD_PER_ROW", 0.0027)
 APIFY_CREDIT_MARGIN_USD = _float("APIFY_CREDIT_MARGIN_USD", 0.10)
-SITE_DIR = ROOT / "docs"                                # the website (GitHub Pages serves this folder)
+SITE_DIR = ROOT / "docs"                                # the website (Cloudflare Pages and GitHub Pages serve it)
+# The website's official address (Cloudflare Pages). The old GitHub Pages address redirects here: the same
+# address is written in docs/index.html (redirect, og:image), which the selftest checks.
+SITE_URL = "https://leplan-lausanne.pages.dev"
 LOGO_DIR = SITE_DIR / "logos"                           # the accounts' profile pictures, 96 px (logos.py)
 
 DATA_DIR = ROOT / "data"

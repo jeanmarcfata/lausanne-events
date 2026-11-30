@@ -9,7 +9,11 @@ student associations and venues, and publishes them:
    stores posts and events in SQLite (`data/events.sqlite`), merges duplicates (`eventsbot/dedupe.py`).
 2. `digest.py` — writes the weekly Instagram digest (`out/`).
 3. `export.py` — writes `docs/events.json`, the only file the website reads.
-4. `docs/` — the website (static, served by GitHub Pages). See BUILD_BRIEF.md.
+4. `docs/` — the website (static). Official address **https://leplan-lausanne.pages.dev** (Cloudflare Pages,
+   deploys `docs/` on every push to main, bot commits included). The old GitHub Pages address
+   (jeanmarcfata.github.io/lausanne-events/) is still served: a script at the top of `docs/index.html` and of
+   `share/week.html` (`share.REDIRECT`) sends `*.github.io` visitors to the same path/query on pages.dev.
+   Absolute URLs (og:image, canonical) use `config.SITE_URL`'s address. See BUILD_BRIEF.md.
 5. `logos.py` — one-time download of the accounts' profile pictures into `docs/logos/` (Apify actor
    `apify~instagram-profile-scraper`), run by hand with the "Download logos" workflow (`logos.yml`, no cron).
 6. `share.py` — the weekly Instagram carousel from `docs/events.json` (no Apify, no Gemini): 1080x1350 PNG
@@ -31,7 +35,8 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
 ## Rules
 - Never print, log, echo or commit API keys. `.env`, `data/`, `out/`, `.venv/` stay out of git.
   When secrets are needed on GitHub, ask Jean Marc to run `gh secret set NAME` himself.
-- Everything must stay free: public GitHub repo (free Actions minutes + GitHub Pages), Apify free plan,
+- Everything must stay free: public GitHub repo (free Actions minutes + GitHub Pages), Cloudflare Pages free
+  plan (500 deploys a month; we push ~15-20), Apify free plan,
   Gemini free tier. Don't add paid services or anything needing a credit card.
 - `python selftest.py` must pass after every change (offline, no keys needed). Add a check for new logic.
 - Don't change the AI rules (`RULES` in `eventsbot/extract.py`) unless asked.
