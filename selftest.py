@@ -517,7 +517,12 @@ def main():
                     "icon-512.png": (512, 512), "og-image.png": (1200, 630)}
           and ico_sizes == [(16, 16), (32, 32), (48, 48)],
           "icons.py: favicon.ico (16/32/48), apple-touch-icon 180, Android 192/512, og-image 1200x630")
-    check(all((config.SITE_DIR / f.name).read_bytes() == f.read_bytes() for f in made),
+    def same_picture(a, b):          # pixels, not bytes: PNG compression differs between computers
+        from PIL import ImageChops
+        with Image.open(a) as x, Image.open(b) as y:
+            x, y = x.convert("RGB"), y.convert("RGB")
+            return x.size == y.size and max(hi for _, hi in ImageChops.difference(x, y).getextrema()) <= 4
+    check(all(same_picture(config.SITE_DIR / f.name, f) for f in made),
           "the icons in docs/ are up to date with leplan-logo-1080.png")
     with Image.open(tmp / "icons" / "og-image.png") as og:
         check(og.getpixel((5, 5)) == og.getpixel((1194, 624)) == Image.open(icons.LOGO).convert("RGB").getpixel((2, 2))
