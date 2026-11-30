@@ -1,0 +1,52 @@
+# Makes the weekly Instagram carousel (share.py) from docs/events.json and publishes it in docs/share/.
+# No Apify, no Gemini, no secrets. You post it by hand from .../share/week.html (not linked from the site).
+# Manual run: GitHub -> Actions -> "Weekly carousel" -> "Run workflow", or `gh workflow run share.yml`.
+name: Weekly carousel
+
+on:
+  schedule:
+    - cron: "0 15 * * 0"     # Sundays 15:00 UTC = 16:00 in Lausanne in winter (17:00 in summer).
+                             # GitHub often starts scheduled runs a bit late.
+  workflow_dispatch:
+
+permissions:
+  contents: write            # to commit docs/share/
+
+concurrency:
+  group: share
+  cancel-in-progress: false
+
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      # The coming Monday to Sunday (this week when run on a Monday).
+      - name: Make the carousel
+        run: python share.py
+
+      - name: Publish docs/share/
+        run: |
+          git config user.name "events-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/share/
+          if git diff --cached --quiet; then
+            echo "Carousel unchanged, nothing to commit."
+            exit 0
+          fi
+          git commit -m "Weekly carousel $(date -u +%Y-%m-%d)"
+          # If main moved during the run (e.g. the "Update events" run committed), replay on top of it.
+          git pull --rebase origin main
+          git push origin HEAD:main

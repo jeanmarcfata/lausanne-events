@@ -12,6 +12,9 @@ student associations and venues, and publishes them:
 4. `docs/` — the website (static, served by GitHub Pages). See BUILD_BRIEF.md.
 5. `logos.py` — one-time download of the accounts' profile pictures into `docs/logos/` (Apify actor
    `apify~instagram-profile-scraper`), run by hand with the "Download logos" workflow (`logos.yml`, no cron).
+6. `share.py` — the weekly Instagram carousel from `docs/events.json` (no Apify, no Gemini): 1080x1350 PNG
+   slides drawn with Pillow + Inter (`fonts/`, OFL), `caption.txt` and `week.html` in `docs/share/` (not linked
+   from the site; Jean Marc posts by hand). Workflow `share.yml`: Sundays 15:00 UTC + manual.
 
 GitHub Actions (`.github/workflows/update.yml`) runs steps 1-3 every 3 days at 05:17 UTC (cron `17 5 */3 * *`)
 and commits `docs/events.json`. Scheduled runs skip Apify during `FETCH_PAUSE` (`eventsbot/config.py`) and when
@@ -34,6 +37,7 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
   One exception: each account's profile picture, 96x96 JPEG, in `docs/logos/<handle>.jpg` (made by
   `logos.py`; never the Instagram picture links). Handles in `logos_optout.txt` are never downloaded and
   their picture is deleted. `logos.py` never overwrites an existing file (pictures added by hand stay).
+  The carousel (`share.py`) follows the same rule: only these profile pictures, never flyers or post images.
 - Free-tier limits: Gemini 3.5 Flash Lite 15 req/min, 500/day; Gemini 3.8 Flash 20/day (used only for
   posts with 4+ images). Apify bills a row per account even when it has nothing new: keep the
   active/quiet fetch plan in `run.py`. Apify's free credit is $5 per billing period; the every-3-days
@@ -50,4 +54,6 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
 .venv\Scripts\python logos.py --tidy             # pictures dropped in docs/logos/ -> 96x96 <handle>.jpg (no Apify)
 gh workflow run logos.yml                        # download the missing profile pictures (one Apify run)
 gh workflow run update.yml -f fetch=false        # GitHub run without Apify: read stored posts, export, publish
+.venv\Scripts\python share.py                    # weekly Instagram carousel -> docs/share/
+gh workflow run share.yml                        # same on GitHub, commits docs/share/
 ```

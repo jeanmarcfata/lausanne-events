@@ -2,7 +2,7 @@
 // Leave a value as "" to hide that part of the page.
 window.SITE = {
   name: "Le Plan · EPFL & UNIL",
-  instagram: "",                        // e.g. "https://www.instagram.com/<account>/"
+  instagram: "https://www.instagram.com/leplan.lausanne/",   // the site's own Instagram account
   reportUrl: "",                        // a Google Form or mailto: for "report a mistake / add an event"
   goatcounter: "leplan"                 // optional: GoatCounter code for privacy-friendly visit counts
 };

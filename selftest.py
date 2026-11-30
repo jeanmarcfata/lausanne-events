@@ -23,6 +23,7 @@ import requests
 import export
 import logos
 import run
+import share
 from eventsbot import config, db, dedupe, digest, extract, fetch
 
 TODAY = date.today()
@@ -368,6 +369,101 @@ def main():
     texts = {f: (config.ROOT / f).read_text(encoding="utf-8") for f in (".github/workflows/update.yml", "README.md", "CLAUDE.md")}
     check(all("every 3 days" in t and "every 2 days" not in t and "*/2 " not in t for t in texts.values()),
           "comments, README and CLAUDE.md say every 3 days")
+
+    print("Weekly carousel (share.py)")
+    from PIL import Image
+    check(share.week_start(date(2026, 11, 29)) == date(2026, 11, 30)
+          and share.week_start(date(2026, 11, 30)) == date(2026, 11, 30)
+          and share.week_start(date(2026, 12, 2)) == date(2026, 12, 7),
+          "week: made on Sunday -> Monday to Sunday from the next day; on a Monday -> that week; mid-week -> next Monday")
+    check(share.week_range(date(2026, 12, 7)) == "7–13 déc." and
+          share.week_range(date(2026, 11, 30)) == "30 nov. – 6 déc.", "week dates: '7–13 déc.', '30 nov. – 6 déc.'")
+
+    def sev(i, day, title=None, time="18:00", org="club", **kw):
+        e = {"id": i, "title": title or f"Event {i}", "date": day, "start_time": time, "end_date": None,
+             "venue": "BC 01", "is_free": None, "unconfirmed": False, "category": "talk", "also_posted_by": [],
+             "organizer": {"handle": org, "name": org.capitalize(), "campus": "EPFL",
+                           "instagram": f"https://www.instagram.com/{org}/"}}
+        e.update(kw)
+        return e
+    MON = date(2026, 12, 7)
+    evs = [sev(1, "2026-12-06"), sev(2, "2026-12-07", time="20:00"), sev(3, "2026-12-07", time="09:00"),
+           sev(4, "2026-12-13", time=None), sev(5, "2026-12-14"),
+           sev(6, "2026-11-20", end_date="2027-01-10", title="Expo"),
+           sev(7, "2026-11-20", end_date="2026-12-06", title="Over"),
+           sev(8, "2026-12-09", end_date="2026-12-20", title="Festival")]
+    days, ongoing = share.week_events(evs, MON)
+    on = {d.isoformat(): [e["id"] for e in es] for d, es in days}
+    listed = [i for ids in on.values() for i in ids]
+    check(len(days) == 7 and days[0][0] == MON and days[-1][0] == date(2026, 12, 13)
+          and on["2026-12-07"] == [3, 2] and on["2026-12-13"] == [4] and on["2026-12-09"] == [8]
+          and 1 not in listed and 5 not in listed and [e["id"] for e in ongoing] == [6],
+          "week window is Monday-Sunday, by time in a day; started earlier and still running -> 'En cours'")
+    check(share.card(evs[7])["until"] == "jusqu’au 20 déc.",
+          "an event of several days that starts this week is on its first day, with 'jusqu'au ...'")
+
+    six = share.plan([sev(200 + i, "2026-12-10", org=f"c{i}") for i in range(6)], MON)
+    check([len(s["cards"]) for s in six if s["kind"] == "day"] == [6], "6 events with short titles fit on one slide")
+    busy = [sev(100 + i, "2026-12-08", org=f"club{i}",
+                title=f"A fairly long event title number {i} that needs two lines on the slide") for i in range(8)]
+    slides = share.plan(busy, MON)
+    dayslides = [s for s in slides if s["kind"] == "day"]
+    check([s["kind"] for s in slides] == ["cover", "day", "day", "end"]
+          and all(s["day"] == date(2026, 12, 8) for s in dayslides)
+          and [(s["part"], s["parts"]) for s in dayslides] == [(1, 2), (2, 2)]
+          and all(len(s["cards"]) <= share.MAX_PER_SLIDE for s in dayslides)
+          and [c["e"]["id"] for s in dayslides for c in s["cards"]] == [e["id"] for e in busy],
+          "a busy day continues on a second slide (6 events at most each; none lost or repeated)")
+
+    out = tmp / "share"
+    gen = "2026-12-06T15:00:00+00:00"
+    empty = share.build({"events": [sev(1, "2026-11-01")], "generated_at": gen}, MON, out, "leplan.lausanne")
+    check([s["kind"] for s in empty["slides"]] == ["cover", "empty"]
+          and [p.name for p in empty["files"]] == ["01.png", "02.png"]
+          and all(Image.open(p).size == (1080, 1350) for p in empty["files"])
+          and "rien d'annoncé" in empty["caption"] and "Organisateurs" not in empty["caption"],
+          "empty week: cover + 'nothing announced yet' slide (1080x1350 PNGs), no tags")
+
+    tagged = [sev(1, "2026-12-07", org="agepoly", is_free=True), sev(2, "2026-12-08", org="AGEPoly"),
+              sev(3, "2026-12-09", org="barsatellite", also_posted_by=[
+                  {"handle": "agepoly", "name": "AGEPoly"}, {"handle": "clicepfl", "name": "CLIC"}]),
+              sev(4, "2026-12-10", org="leplan.lausanne", unconfirmed=True),
+              sev(5, "2026-11-01", end_date="2027-01-01", org="musee"),
+              sev(6, "2026-12-11", org="grange_unil", title="Soirée \U0001f389 Karaoké",
+                  organizer={"handle": "grange_unil", "name": "Grange de Dorigny", "campus": "UNIL",
+                             "logo": "logos/grange_unil.jpg"})]
+    res = share.build({"events": tagged, "generated_at": gen}, MON, out, "leplan.lausanne")
+    cap = res["caption"]
+    tags = next(x for x in cap.splitlines() if x.startswith("Organisateurs : ")).split(" : ", 1)[1].split()
+    check(tags == ["@agepoly", "@barsatellite", "@clicepfl", "@grange_unil", "@musee"],
+          "caption: every organiser tagged once (co-posters too, any letter case), never the page's own account")
+    bullets = [x for x in cap.splitlines() if x.startswith("• ")]
+    check(3 <= len(bullets) <= 5 and not any("Event 4" in b for b in bullets) and "• Lundi 18:00 · Event 1" in bullets
+          and "• Vendredi 18:00 · Soirée Karaoké" in bullets,
+          "caption: 3-5 highlights (day + time + title, emoji left out), unconfirmed events never among them")
+    check("Programme complet : lien en bio" in cap and cap.rstrip().endswith(share.HASHTAGS)
+          and share.HASHTAGS == "#EPFL #UNIL #Lausanne #vieetudiante #studentlife",
+          "caption: 'Programme complet : lien en bio' and the 5 hashtags")
+    check([s["kind"] for s in res["slides"]] == ["cover"] + ["day"] * 5 + ["ongoing", "end"]
+          and sorted(p.name for p in out.glob("*.png")) == [f"{i:02d}.png" for i in range(1, 9)]
+          and (out / "caption.txt").read_text(encoding="utf-8") == cap,
+          "slides: cover, one per day with events, 'En cours', 'lien en bio'; caption.txt written")
+    page = (out / "week.html").read_text(encoding="utf-8")
+    check(all(f'src="{i:02d}.png?v=' in page and f'href="{i:02d}.png" download=' in page for i in range(1, 9))
+          and "navigator.clipboard" in page and "@barsatellite" in page and "noindex" in page,
+          "week.html: every slide in order with a download link, the caption and a Copy button")
+    share.build({"events": [], "generated_at": gen}, MON, out, "leplan.lausanne")
+    check(sorted(p.name for p in out.glob("*.png")) == ["01.png", "02.png"],
+          "slides left over from a longer week are deleted")
+    site = "".join((config.SITE_DIR / f).read_text(encoding="utf-8") for f in ("index.html", "app.js"))
+    check("share/" not in site and "week.html" not in site, "the carousel page is not linked from the website")
+    swf = (config.ROOT / ".github" / "workflows" / "share.yml").read_text(encoding="utf-8")
+    check('cron: "0 15 * * 0"' in swf and "workflow_dispatch:" in swf and "python share.py" in swf
+          and "git add -A docs/share/" in swf and "git diff --cached --quiet" in swf
+          and swf.index("git pull --rebase") < swf.index("git push"),
+          "share.yml: Sundays 15:00 UTC + by hand; commits docs/share/ only if changed; pulls before pushing")
+    check((config.ROOT / "fonts" / "OFL.txt").is_file() and all((share.FONT_DIR / f).is_file() for f in share.FONTS.values()),
+          "the font (Inter, SIL Open Font License) is in the repo")
 
     print("Holiday pause (FETCH_PAUSE)")
     xmas = "2026-12-20..2027-01-04"

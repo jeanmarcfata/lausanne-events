@@ -104,6 +104,7 @@ events, missing venues...) and send that to Claude. Most fixes are one rule in t
 | Every 3 days (GitHub does it for you) | `python run.py` | new posts since the last run (active accounts every time, quiet ones once a week) |
 | Wednesday evening | `python digest.py` | digest for next Thursday → the Wednesday after |
 | For the website | `python export.py` | writes `docs/events.json`, the file the website reads |
+| Sunday 16:00 (GitHub does it for you) | `python share.py` | the Instagram carousel for Monday → Sunday, in `docs/share/` |
 | Before posting | open `out/digest_….md` | fix the ⚠️ ones, check the "no date" list, post |
 | After changing the AI rules | `python run.py --no-fetch --redo` | re-reads all stored posts with the new rules (no Apify cost) |
 
@@ -122,6 +123,22 @@ Or just add/remove lines in `accounts.txt`.
 **Windows** — Task Scheduler → Create Basic Task → Daily → Program:
 `C:\Users\YOU\Documents\lausanne-events-bot\.venv\Scripts\python.exe`, Arguments: `run.py`,
 Start in: `C:\Users\YOU\Documents\lausanne-events-bot`.
+
+### Weekly Instagram carousel
+Every Sunday at 15:00 UTC (16:00 in Lausanne in winter) GitHub runs **Weekly carousel** (`share.yml`): `share.py`
+reads `docs/events.json` and makes the carousel for the coming Monday → Sunday in `docs/share/`. You post it by hand:
+open **https://jeanmarcfata.github.io/lausanne-events/share/week.html** on your phone (not linked from the
+site), save the slides (download link under each, or long-press → "Add to Photos"), then tap **Copy** under
+the caption and paste it in Instagram.
+- Slides (1080×1350 PNG): cover (dates, events per day), one per day with events (a busy day takes two:
+  at most 6 events a slide), "En cours · Ongoing" (exhibitions that started earlier), and "lien en bio".
+  No flyers or post pictures: only the clubs' profile pictures from `docs/logos/`.
+- `caption.txt`: intro, 3–5 highlights, "Programme complet : lien en bio", every organiser's @handle once, 5 hashtags.
+  Instagram is widely reported to accept only about 20 @mentions per post: when there are more, `week.html`
+  says so; if Instagram refuses the post, remove a few.
+- Again by hand: `gh workflow run share.yml`, or locally `python share.py` (`--from 2026-12-07` for another week).
+  Run on a Monday, it makes that week's carousel.
+- Drawn with Pillow and the Inter font (`fonts/`, SIL Open Font License: free to use and redistribute).
 
 ### Logos (the round profile pictures on the website)
 Each event card shows the organiser's Instagram profile picture (96 px, in `docs/logos/<handle>.jpg`), or a
@@ -210,11 +227,14 @@ eventsbot/extract.py   the AI prompt + checks (tune RULES here)
 eventsbot/dedupe.py    merges the same event posted by several accounts
 eventsbot/digest.py    the digest layout
 export.py              writes docs/events.json for the website
+share.py               the weekly Instagram carousel -> docs/share/ (slides, caption.txt, week.html)
+fonts/                 Inter, the carousel's font (SIL Open Font License, OFL.txt)
 logos.py               downloads the profile pictures into docs/logos/ (--tidy: converts yours)
 logos_optout.txt       accounts whose picture must not be shown
 docs/                  the website (GitHub Pages); settings in docs/config.js
 .github/workflows/update.yml  runs the bot on GitHub every 3 days and publishes docs/events.json
 .github/workflows/logos.yml   "Download logos": manual only, downloads the missing profile pictures
+.github/workflows/share.yml   "Weekly carousel": Sundays 15:00 UTC, makes docs/share/ and commits it
 CLAUDE.md              project notes for Claude Code
 BUILD_BRIEF.md         what Claude Code should build next (daily GitHub job + website)
 data/events.sqlite     your database (created on first run)
