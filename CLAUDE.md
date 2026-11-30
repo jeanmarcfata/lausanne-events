@@ -13,6 +13,10 @@ student associations and venues, and publishes them:
 5. `logos.py` — one-time download of the accounts' profile pictures into `docs/logos/` (Apify actor
    `apify~instagram-profile-scraper`), run by hand with the "Download logos" workflow (`logos.yml`, no cron).
 
+GitHub Actions (`.github/workflows/update.yml`) runs steps 1-3 every 3 days at 05:17 UTC (cron `17 5 */3 * *`)
+and commits `docs/events.json`. Scheduled runs skip Apify during `FETCH_PAUSE` (`eventsbot/config.py`) and when
+the Apify credit left is too low for the run (that run ends red); they still read stored posts and publish.
+
 Accounts: `accounts.txt` (handle + `# Name (Campus)` note). Settings: `.env` (see `.env.example`).
 
 ## Owner
@@ -32,7 +36,8 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
   their picture is deleted. `logos.py` never overwrites an existing file (pictures added by hand stay).
 - Free-tier limits: Gemini 3.5 Flash Lite 15 req/min, 500/day; Gemini 3.8 Flash 20/day (used only for
   posts with 4+ images). Apify bills a row per account even when it has nothing new: keep the
-  active/quiet fetch plan in `run.py`.
+  active/quiet fetch plan in `run.py`. Apify's free credit is $5 per billing period; the every-3-days
+  schedule uses about $3.30 a month, so don't make runs more frequent without redoing that estimate.
 - Keep it simple: no frameworks or build step for the website, no backend, no database server.
 
 ## Useful commands

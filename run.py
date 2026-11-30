@@ -207,10 +207,51 @@ def plan_fetch(con, handles, now, days=None, full_list=True):
     return batches, sweep
 
 
+def paused(day, spec=None):
+    """Is this day (a date, UTC) inside FETCH_PAUSE? spec: "2026-12-20..2027-01-04", several separated
+    by commas, both ends included. A malformed spec raises ValueError."""
+    for part in (config.FETCH_PAUSE if spec is None else spec).split(","):
+        if not part.strip():
+            continue
+        start, sep, end = part.strip().partition("..")
+        if not sep:
+            raise ValueError(f"FETCH_PAUSE: {part.strip()!r} is not like 2026-12-20..2027-01-04")
+        first, last = date.fromisoformat(start.strip()), date.fromisoformat(end.strip())   # both, so a typo always shows
+        if first <= day <= last:
+            return True
+    return False
+
+
+ROWS_PER_ACCOUNT = 1.2    # Apify bills at least one row per account asked; some accounts have several new posts
+
+
+def fetch_cost(n_accounts):
+    """Estimated Apify cost (USD) of asking n accounts, plus the safety margin."""
+    return n_accounts * ROWS_PER_ACCOUNT * config.APIFY_USD_PER_ROW + config.APIFY_CREDIT_MARGIN_USD
+
+
+def credit_problem(n_accounts):
+    """None if this billing period's Apify credit covers the fetch, else the message for the end of the run.
+    If the credit can't be checked, the fetch goes ahead (on the free plan Apify stops by itself at the limit)."""
+    need = fetch_cost(n_accounts)
+    try:
+        left, end = fetch.credit_left()
+    except fetch.FetchError as e:
+        print(f"    Couldn't check the Apify credit, fetching anyway: {e}")
+        return None
+    renew = (date.fromisoformat(end) + timedelta(days=1)).strftime("%d %b %Y") if end else "the next billing period"
+    print(f"1/3 Apify credit left this billing period: ${left:.2f} (this run needs about ${need:.2f} with margin).")
+    if left >= need:
+        return None
+    return (f"Apify credit too low: ${left:.2f} left, and this run's fetch needs about ${need:.2f}. Skipped fetching "
+            f"(no Apify call); stored posts were still read and the website updated. The credit renews on {renew}.")
+
+
 def do_fetch(con, args):
-    """Fetch new posts. Returns None, or a message if EVERY fetch batch failed (Apify really down: one
-    failed batch next to working ones is a blip, and the next run fetches the missed period again)."""
-    path =config.ROOT / "accounts_start_here.txt" if args.start_here else args.accounts
+    """Fetch new posts. Returns None, or a message for the end of the run (which then ends red) if the Apify
+    credit left is too low for this fetch (nothing is fetched), or if EVERY fetch batch failed (Apify really
+    down: one failed batch next to working ones is a blip, and the next run fetches the missed period again)."""
+    path = config.ROOT / "accounts_start_here.txt" if args.start_here else args.accounts
     handles = fetch.load_accounts(path)
     now = datetime.now(timezone.utc).replace(microsecond=0)
     if not db.get_meta(con, "last_full_fetch_at") and db.get_meta(con, "last_fetch_at"):
@@ -220,6 +261,12 @@ def do_fetch(con, args):
     full_list = (not args.start_here) and Path(path).resolve() == (config.ROOT / "accounts.txt").resolve()
     hidden = hidden_accounts(con)            # private / not found: skipped, re-checked every 30 days
     due = [h.lower() for h in handles if h.lower() in hidden and recheck_due(hidden[h.lower()], now)]
+    preview, _ = plan_fetch(con, [h for h in handles if h.lower() not in hidden], now,
+                            days=args.days, full_list=full_list)
+    n_asked = len(due) + sum(len(hs) for _, hs, _ in preview)
+    if n_asked and (low := credit_problem(n_asked)):         # before any Apify call (checks cost rows too)
+        print(f"    {low}")
+        return low
     if due:                                  # first, so the ones visible again are fetched in this run
         print(f"1/3 Re-checking {len(due)} private / not-found account(s)...")
         probe_accounts(con, due, now)
@@ -278,6 +325,8 @@ def main():
     ap.add_argument("--max-minutes", type=float,
                     help="stop reading posts once the run has taken this long (the rest wait for the next run)")
     ap.add_argument("--redo", action="store_true", help="delete extracted events and re-read all stored posts")
+    ap.add_argument("--scheduled", action="store_true",
+                    help="the automatic GitHub run: no Apify call on the FETCH_PAUSE days (see eventsbot/config.py)")
     args = ap.parse_args()
 
     con = db.connect()
@@ -289,7 +338,15 @@ def main():
         print(f"Redo: events cleared, {n} stored post(s) will be read again.")
 
     # 1. fetch
-    outage = None if args.no_fetch else do_fetch(con, args)
+    if args.scheduled and not args.no_fetch:
+        try:
+            if paused(datetime.now(timezone.utc).date()):
+                print(f"1/3 Holiday pause ({config.FETCH_PAUSE}): no Apify call today. Stored posts are read "
+                      "and the website updated as usual.")
+                args.no_fetch = True
+        except ValueError as e:
+            print(f"    {e}: ignored, fetching as usual.")
+    problem = None if args.no_fetch else do_fetch(con, args)
 
     # 2. read with the AI
     todo = db.unprocessed_posts(con, limit=args.limit)
@@ -340,6 +397,9 @@ def main():
           f"{failed} failed. {upcoming} upcoming event(s) stored.")
     if stats.get("strong_used"):
         print(f"    {stats['strong_used']} newsletter/calendar post(s) read with {config.GEMINI_MODEL_STRONG}.")
+    if stats.get("strong_busy"):
+        print(f"    {stats['strong_busy']} newsletter/calendar post(s) read with {config.GEMINI_MODEL} instead: "
+              f"{config.GEMINI_MODEL_STRONG} was overloaded (503).")
     if failed:
         print("    Failed posts are retried on the next run (up to 3 times).")
     if stats.get("no_images"):
@@ -349,10 +409,10 @@ def main():
     for line in hidden_report(con, fetch.load_accounts(accounts_file)):
         print(line)
     print("Next: python digest.py   (website data: python export.py)")
-    if outage:
+    if problem:
         # at the very end, after the reading: GitHub marks the run as failed (and emails you), while the
         # workflow's next steps still export the website data and save the database
-        print(f"::error::{outage}")
+        print(f"::error::{problem}")
         sys.exit(1)
 
 

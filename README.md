@@ -101,7 +101,7 @@ events, missing venues...) and send that to Claude. Most fixes are one rule in t
 
 | When | Command | What it does |
 |---|---|---|
-| Every 2–3 days | `python run.py` | new posts since the last run (active accounts every time, quiet ones once a week) |
+| Every 3 days (GitHub does it for you) | `python run.py` | new posts since the last run (active accounts every time, quiet ones once a week) |
 | Wednesday evening | `python digest.py` | digest for next Thursday → the Wednesday after |
 | For the website | `python export.py` | writes `docs/events.json`, the file the website reads |
 | Before posting | open `out/digest_….md` | fix the ⚠️ ones, check the "no date" list, post |
@@ -140,14 +140,21 @@ about accounts that have no picture yet (about 0.26 cents each) and never replac
 
 - **Apify:** about 0.27 cents per row returned, and Apify also bills a row for each account that has
   nothing new. So a normal run only checks accounts that posted in the last 30 days, and checks the
-  quiet ones once every 6 days. Running every 2–3 days should stay within the free $5/month.
+  quiet ones once every 6 days. GitHub runs the bot every 3 days (05:17 UTC, on days 1, 4, 7 … 31):
+  about $3.30 a month of the free $5 (a run ≈ 80 rows ≈ $0.22, + ≈ $0.17 when it checks the quiet ones).
   An account you add to `accounts.txt` gets one fetch of its last 14 days on the next run.
 - **Private accounts:** the scraper runs logged out, so it can't see private accounts (it never uses
   your Instagram login or cookies). An account that shows nothing is checked once more for its latest
   post; if even that is empty it counts as private: it is skipped, re-checked every 30 days, and listed
   at the end of each run (with handles that don't exist on Instagram) so you know whom to contact.
-  Check **Billing / Usage** in the Apify Console once a week. If the credit runs out, Apify pauses
-  until next month; the bot skips fetching and keeps working with what it has (the GitHub runs show red).
+  Check **Billing / Usage** in the Apify Console once a week.
+- **Credit guard:** before fetching, the bot asks Apify how much credit is left this billing period. If
+  it doesn't cover the run's estimate (0.27 cents per account asked, +20%, + $0.10 margin), the run
+  doesn't call Apify, still reads the stored posts and updates the website, then ends red with
+  "Apify credit too low: $X left" (GitHub emails you). The credit renews at the start of the next period.
+- **Holiday pause:** `FETCH_PAUSE` in `eventsbot/config.py` (now `2026-12-20..2027-01-04`). Scheduled
+  runs on those days don't call Apify; they still read stored posts and update the website, so past
+  events drop off. Manual runs still fetch. Several periods: separate them with commas; `""` = no pause.
 - **Apify hiccups:** a short outage (a 502, a lost connection) is tried again for up to ~2 minutes,
   for the same Apify run (starting a run is never retried, so it can't bill twice). If every fetch
   of a run still fails, the bot reads what it has, then ends with an error: the GitHub run turns red
@@ -156,6 +163,8 @@ about accounts that have no picture yet (about 0.26 cents each) and never replac
   **Update events** → **Run workflow** → untick **fetch**, or `gh workflow run update.yml -f fetch=false`.
 - **Gemini:** free tier, 15 requests/minute and 500/day with Flash Lite. The bot spaces calls 5 s apart.
   If you see "rate limited" it waits and retries by itself. Your exact limits are in AI Studio.
+  A request with no answer after 120 s is tried once more. If the stronger model (newsletters) is
+  overloaded (503), that post is read with Flash Lite right away instead of waiting.
 - **Not covered:** Instagram stories, and accounts that only post on Telegram.
 - Scraping is against Instagram's terms. The scraper runs logged out on Apify's side, so it
   doesn't touch your own account.
@@ -175,6 +184,10 @@ about accounts that have no picture yet (about 0.26 cents each) and never replac
 | `NEW_ACCOUNT_DAYS` | 14 | how far back an account newly added to `accounts.txt` is fetched, once |
 | `NEW_ACCOUNT_CHUNK` | 40 | new accounts are fetched in groups of this size (each under the row cap) |
 | `PRIVATE_RECHECK_DAYS` | 30 | private / not-found accounts are skipped and re-checked this often |
+| `GEMINI_TIMEOUT_S` | 120 | a Gemini request with no answer after this long is tried once more |
+| `FETCH_PAUSE` | 2026-12-20..2027-01-04 | scheduled runs on these days don't call Apify (set in `eventsbot/config.py`) |
+| `APIFY_USD_PER_ROW` | 0.0027 | Apify's price per row, for the credit guard's estimate |
+| `APIFY_CREDIT_MARGIN_USD` | 0.10 | the credit guard keeps this much spare |
 | `UNCLEAR_RUNS` | 3 | an account with no clear answer (private or not?) this many runs in a row is treated as private |
 
 `python run.py --max-minutes 38` stops reading posts after 38 minutes (the GitHub job uses this);
@@ -197,7 +210,7 @@ export.py              writes docs/events.json for the website
 logos.py               downloads the profile pictures into docs/logos/ (--tidy: converts yours)
 logos_optout.txt       accounts whose picture must not be shown
 docs/                  the website (GitHub Pages); settings in docs/config.js
-.github/workflows/update.yml  runs the bot on GitHub every 2 days and publishes docs/events.json
+.github/workflows/update.yml  runs the bot on GitHub every 3 days and publishes docs/events.json
 .github/workflows/logos.yml   "Download logos": manual only, downloads the missing profile pictures
 CLAUDE.md              project notes for Claude Code
 BUILD_BRIEF.md         what Claude Code should build next (daily GitHub job + website)

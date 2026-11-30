@@ -103,6 +103,35 @@ def fake_model(images, prompt, model=None):
     raise AssertionError("unexpected prompt")
 
 
+class _Answer:
+    def __init__(self, status, data=None):
+        self.status_code, self._data = status, data
+        self.text = json.dumps(data) if data is not None else "error"
+
+    def json(self):
+        return self._data
+
+
+class OfflineApify:
+    """Apify's API for the whole selftest (no network): answers the credit check (Billing / Usage);
+    anything else is a bug, since the tests replace run_scraper. used / fail can be changed by a test."""
+    def __init__(self, used=1.0, limit=5.0):
+        self.used, self.limit, self.fail, self.calls = used, limit, None, []
+
+    def get(self, url, **kw):
+        self.calls.append(url)
+        if url.endswith("/users/me/limits"):
+            if self.fail:
+                return _Answer(self.fail)
+            return _Answer(200, {"data": {
+                "monthlyUsageCycle": {"startAt": "2026-11-27T00:00:00.000Z", "endAt": "2026-12-26T23:59:59.999Z"},
+                "limits": {"maxMonthlyUsageUsd": self.limit}, "current": {"monthlyUsageUsd": self.used}}})
+        raise AssertionError(f"unexpected Apify call in the selftest: {url}")
+
+    def post(self, url, **kw):
+        raise AssertionError(f"unexpected Apify call in the selftest: {url}")
+
+
 def check(cond, msg):
     print(("  ok   " if cond else "  FAIL ") + msg)
     if not cond:
@@ -112,6 +141,9 @@ def check(cond, msg):
 def main():
     tmp = Path(tempfile.mkdtemp())
     config.OUT_DIR = tmp / "out"
+    # never the network, never your real Apify key: a fake Apify with plenty of credit, unless a test changes it
+    apify = OfflineApify()
+    fetch.session, fetch.sleep, config.APIFY_TOKEN = apify, (lambda s: None), "selftest-fake-token"
     con = db.connect(":memory:")
 
     print("Accounts files")
@@ -251,12 +283,112 @@ def main():
           and not extract._is_daily_quota("429 RESOURCE_EXHAUSTED GenerateRequestsPerMinutePerProjectPerModel"),
           "tells the daily quota apart from the per-minute one")
 
+    print("Gemini: no answer, overloaded model")
+
+    class TransportError(Exception):            # same class names as httpx / httpx2
+        pass
+
+    class ReadTimeout(TransportError):
+        pass
+    silent = [ReadTimeout("timed out"), Exception("Server disconnected without sending a response.")]
+    try:
+        import httpx2
+        silent += [httpx2.ReadTimeout("timed out"), httpx2.RemoteProtocolError("Server disconnected")]
+    except ImportError:
+        pass
+    busy = Exception("503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing "
+                     "high demand.', 'status': 'UNAVAILABLE'}}")
+
+    class FakeGemini:
+        def __init__(self, *script):
+            self.script, self.calls, self.models = list(script), [], self
+
+        def generate_content(self, model, contents, config):
+            self.calls.append(model)
+            if self.script:
+                raise self.script.pop(0)
+            return type("Answer", (), {"text": '{"is_event_post": false, "events": []}'})()
+
+    gwaits = []
+    saved_gemini = (extract._client, extract.sleep, config.GEMINI_API_KEY)
+    extract.sleep, config.GEMINI_API_KEY = gwaits.append, "selftest-fake-key"
+    fast, strong = config.GEMINI_MODEL, config.GEMINI_MODEL_STRONG
+
+    def gemini(fake, model):
+        extract._client = fake
+        gwaits.clear()
+        try:
+            return extract.call_gemini([], "prompt", model=model)
+        except Exception as e:
+            return e
+    try:
+        check(extract.http_options().timeout == config.GEMINI_TIMEOUT_S * 1000 == 120000,
+              "a Gemini request is given up after 120 s (the SDK's default is no limit)")
+        check(all(extract._no_answer(e) for e in silent) and not extract._no_answer(busy),
+              "timeouts and dropped connections are recognised (httpx / httpx2 names)")
+        g = FakeGemini(ReadTimeout("timed out"))
+        check(isinstance(gemini(g, fast), str) and g.calls == [fast, fast] and not gwaits,
+              "no answer within 120 s: tried once more, at once")
+        g = FakeGemini(ReadTimeout("timed out"), silent[1])
+        out = gemini(g, strong)
+        check(isinstance(out, Exception) and g.calls == [strong, strong],
+              "no answer twice: the post fails (it's read again next run)")
+        g = FakeGemini(busy)
+        out = gemini(g, strong)
+        check(isinstance(out, extract.ModelBusyError) and g.calls == [strong] and not gwaits,
+              "stronger model overloaded (503): no waiting, ModelBusyError at once")
+        g = FakeGemini(busy)
+        check(isinstance(gemini(g, fast), str) and g.calls == [fast, fast] and gwaits == [60],
+              "fast model overloaded (503): waits and retries as before")
+        used, st = [], {}
+
+        def strong_busy(images, prompt, model=None):
+            used.append(model)
+            if model == strong:
+                raise extract.ModelBusyError("busy")
+            return '{"is_event_post": false, "events": []}'
+        res3, _ = extract.extract_post(dict(row, image_urls=json.dumps(["u1", "u2", "u3", "u4"])), model_call=strong_busy,
+                                       image_loader=lambda u: [(b"x", "image/jpeg")] * len(u), stats=st)
+        check(used == [strong, fast] and st.get("strong_busy") == 1 and not st.get("strong_used")
+              and res3.is_event_post is False, "a newsletter whose stronger model is overloaded is read by Flash Lite instead")
+    finally:
+        extract._client, extract.sleep, config.GEMINI_API_KEY = saved_gemini
+
     print("GitHub workflow")
     wf = (config.ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
     nofetch = next((x for x in wf.splitlines() if x.strip().startswith("NO_FETCH:")), "")
     check("fetch:" in wf and "type: boolean" in wf and "$NO_FETCH" in wf and "--no-fetch" in nofetch
           and "github.event_name == 'workflow_dispatch'" in nofetch,
           "manual run can skip Apify (fetch=false); scheduled runs (empty input) always fetch")
+    sched = next((x for x in wf.splitlines() if x.strip().startswith("SCHEDULED:")), "")
+    check("--scheduled" in sched and "github.event_name == 'schedule'" in sched and "$SCHEDULED" in wf,
+          "only scheduled runs get --scheduled (they honour the holiday pause)")
+    check('PYTHONUNBUFFERED: "1"' in wf, "Python prints each line at once (the log shows real times)")
+    check('cron: "17 5 */3 * *"' in wf, "scheduled every 3 days at 05:17 UTC")
+    texts = {f: (config.ROOT / f).read_text(encoding="utf-8") for f in (".github/workflows/update.yml", "README.md", "CLAUDE.md")}
+    check(all("every 3 days" in t and "every 2 days" not in t and "*/2 " not in t for t in texts.values()),
+          "comments, README and CLAUDE.md say every 3 days")
+
+    print("Holiday pause (FETCH_PAUSE)")
+    xmas = "2026-12-20..2027-01-04"
+    check(run.paused(date(2026, 12, 20), xmas) and run.paused(date(2027, 1, 4), xmas)
+          and not run.paused(date(2026, 12, 19), xmas) and not run.paused(date(2027, 1, 5), xmas),
+          "both ends included: paused 20 Dec - 4 Jan, fetching on 19 Dec and 5 Jan")
+    check(run.paused(date(2027, 7, 20), xmas + ", 2027-07-15..2027-08-15") and not run.paused(date(2026, 12, 25), ""),
+          "several periods separated by commas; empty = no pause")
+    try:
+        run.paused(TODAY)
+        readable = True
+    except ValueError:
+        readable = False
+    bad = []
+    for spec in ("2026-12-20", "2026-12-20..2027-13-04"):
+        try:
+            run.paused(TODAY, spec)
+        except ValueError:
+            bad.append(spec)
+    check(readable and len(bad) == 2, f"the setting in config.py ({config.FETCH_PAUSE}) is readable; a typo is caught")
+    check(0.34 < run.fetch_cost(78) < 0.36, "credit guard estimate: 78 accounts ~ $0.35 (0.27 cents a row, +20%, +$0.10)")
 
     print("Saving Apify credit")
     c2 = db.connect(":memory:")
@@ -359,6 +491,55 @@ def main():
             fail.clear()
             code, lines = run_main()
             check(code == 0 and not any("::error::" in x for x in lines), "Apify back: the run ends green")
+
+            def waiting(pid):
+                db.insert_post(c8, {"id": pid, "owner": "agepoly", "url": "", "posted_at": POSTED, "caption": "Hi",
+                                    "image_urls": [], "location": None})
+                return lambda: c8.execute("SELECT processed FROM posts WHERE id = ?", (pid,)).fetchone()[0] == 1
+
+            today = datetime.now(timezone.utc).date()
+            real_pause = config.FETCH_PAUSE
+            try:
+                config.FETCH_PAUSE = f"{today - timedelta(days=1)}..{today + timedelta(days=1)}"
+                read = waiting("in-pause")
+                n, apify.calls[:] = len(calls), []
+                sys.argv = ["run.py", "--accounts", str(acc), "--scheduled"]
+                code, lines = run_main()
+                check(code == 0 and len(calls) == n and not apify.calls and read()
+                      and any("Holiday pause" in x for x in lines),
+                      "holiday pause: a scheduled run makes no Apify call (not even the credit check), "
+                      "still reads stored posts, ends green")
+                sys.argv = ["run.py", "--accounts", str(acc)]
+                n = len(calls)
+                code, lines = run_main()
+                check(code == 0 and len(calls) > n, "a manual run during the pause still fetches")
+                config.FETCH_PAUSE = f"{today + timedelta(days=1)}..{today + timedelta(days=9)}"
+                sys.argv = ["run.py", "--accounts", str(acc), "--scheduled"]
+                n = len(calls)
+                code, lines = run_main()
+                check(code == 0 and len(calls) > n, "a scheduled run outside the pause fetches")
+            finally:
+                config.FETCH_PAUSE = real_pause
+
+            sys.argv = ["run.py", "--accounts", str(acc)]
+            apify.used = 4.95                                   # $0.05 left
+            read, last, n = waiting("low-credit"), db.get_meta(c8, "last_fetch_at"), len(calls)
+            code, lines = run_main()
+            check(code == 1 and len(calls) == n and read() and db.get_meta(c8, "last_fetch_at") == last
+                  and lines[-1].startswith("::error::Apify credit too low: $0.05 left"),
+                  "credit too low: no Apify run, stored posts still read, then '::error::Apify credit too low: "
+                  "$0.05 left' and exit 1 (GitHub emails you)")
+            check("renews on 27 Dec 2026" in lines[-1], "...and it says when the credit renews")
+            apify.used, apify.fail = 1.0, 503                   # the credit can't be checked
+            n = len(calls)
+            code, lines = run_main()
+            check(code == 0 and len(calls) > n and any("Couldn't check the Apify credit" in x for x in lines),
+                  "credit can't be checked: fetches anyway (on the free plan Apify stops by itself at its limit)")
+            apify.fail = None
+            n = len(calls)
+            code, lines = run_main()
+            check(code == 0 and len(calls) > n and any("Apify credit left this billing period: $4.00" in x for x in lines),
+                  "enough credit: fetches as usual (and says how much is left)")
         finally:
             db.connect, extract.extract_post, sys.argv = real_connect, real_extract, real_argv
     finally:

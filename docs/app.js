@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const SITE = Object.assign({ name: "What's on · EPFL & UNIL", instagram: "", reportUrl: "", goatcounter: "" },
+  const SITE = Object.assign({ name: "Le Plan · EPFL & UNIL", instagram: "", reportUrl: "", goatcounter: "" },
                              (typeof window !== "undefined" && window.SITE) || {});
   const TZ = "Europe/Zurich";
   const VIEWS = { today: 1, week: 7 };              // the list views: how many days they show, starting today

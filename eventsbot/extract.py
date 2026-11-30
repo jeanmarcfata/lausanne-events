@@ -203,10 +203,15 @@ def download_images(urls, limit=None):
 
 
 _client = None
+sleep = time.sleep          # the selftest swaps this so it doesn't wait
 
 
 class DailyQuotaError(RuntimeError):
     """The model's free requests for today are used up: retrying today is pointless."""
+
+
+class ModelBusyError(RuntimeError):
+    """The stronger model is overloaded (503): read this post with the fast model instead of waiting."""
 
 
 def _is_daily_quota(msg):
@@ -214,8 +219,27 @@ def _is_daily_quota(msg):
     return ("429" in msg or "resourceexhausted" in m) and ("perday" in m or "requestsperday" in m or "daily" in m)
 
 
+def _is_busy(msg):
+    return "503" in msg or "UNAVAILABLE" in msg
+
+
+def _no_answer(e):
+    """The request timed out (GEMINI_TIMEOUT_S) or its connection dropped ("Server disconnected without
+    sending a response"). Matched by class name, so it works with httpx and httpx2 (the SDK has used both)."""
+    names = {c.__name__ for c in type(e).__mro__}
+    return bool(names & {"TransportError", "TimeoutException", "TimeoutError"}) \
+        or "server disconnected" in str(e).lower()
+
+
+def http_options():
+    from google.genai import types
+    return types.HttpOptions(timeout=config.GEMINI_TIMEOUT_S * 1000)     # milliseconds
+
+
 def call_gemini(images, prompt, model=None, retries=3):
-    """Send images + prompt to Gemini, return the raw text answer."""
+    """Send images + prompt to Gemini, return the raw text answer.
+    No answer within GEMINI_TIMEOUT_S: tried once more. Rate limited (429), or the fast model overloaded
+    (503): wait and retry. The stronger model overloaded (503): ModelBusyError at once."""
     global _client
     from google import genai
     from google.genai import types
@@ -223,12 +247,14 @@ def call_gemini(images, prompt, model=None, retries=3):
     if not config.GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY is missing. Put it in the .env file (see README step 4).")
     if _client is None:
-        _client = genai.Client(api_key=config.GEMINI_API_KEY)
+        _client = genai.Client(api_key=config.GEMINI_API_KEY, http_options=http_options())
+    model = model or config.GEMINI_MODEL
     parts = [types.Part.from_bytes(data=b, mime_type=m) for b, m in images] + [prompt]
-    for attempt in range(retries + 1):
+    attempt, retried_silence = 0, False
+    while True:
         try:
             resp = _client.models.generate_content(
-                model=model or config.GEMINI_MODEL,
+                model=model,
                 contents=parts,
                 config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0),
             )
@@ -236,11 +262,18 @@ def call_gemini(images, prompt, model=None, retries=3):
         except Exception as e:  # rate limit -> wait and retry; anything else -> give up on this post
             msg = str(e)
             if _is_daily_quota(msg):
-                raise DailyQuotaError(f"daily free quota of {model or config.GEMINI_MODEL} used up") from e
-            if attempt < retries and ("429" in msg or "RESOURCE_EXHAUSTED" in msg or "503" in msg):
-                wait = 60 * (attempt + 1)
+                raise DailyQuotaError(f"daily free quota of {model} used up") from e
+            if _is_busy(msg) and model != config.GEMINI_MODEL:
+                raise ModelBusyError(f"{model} is overloaded (503)") from e
+            if _no_answer(e) and not retried_silence:
+                retried_silence = True
+                print(f"    no answer from Gemini ({type(e).__name__}), trying once more...")
+                continue
+            if attempt < retries and ("429" in msg or "RESOURCE_EXHAUSTED" in msg or _is_busy(msg)):
+                attempt += 1
+                wait = 60 * attempt
                 print(f"    rate limited by Gemini, waiting {wait}s...")
-                time.sleep(wait)
+                sleep(wait)
                 continue
             raise
 
@@ -260,7 +293,7 @@ def pick_model(n_images, stats):
 
 def extract_post(post_row, model_call=call_gemini, image_loader=download_images, stats=None):
     """Read one stored post. Returns (PostResult, raw_text).
-    stats (dict, optional) collects: no_images, strong_used, strong_exhausted, json_retries."""
+    stats (dict, optional) collects: no_images, strong_used, strong_exhausted, strong_busy, json_retries."""
     stats = {} if stats is None else stats
     urls = json.loads(post_row["image_urls"] or "[]")
     images = image_loader(urls)
@@ -275,6 +308,10 @@ def extract_post(post_row, model_call=call_gemini, image_loader=download_images,
             stats["strong_used"] = stats.get("strong_used", 0) + 1
         except DailyQuotaError:
             stats["strong_exhausted"] = True
+            model = config.GEMINI_MODEL
+            raw = model_call(images, prompt, model=model)
+        except ModelBusyError:                         # overloaded right now: this post goes to the fast model
+            stats["strong_busy"] = stats.get("strong_busy", 0) + 1
             model = config.GEMINI_MODEL
             raw = model_call(images, prompt, model=model)
     else:

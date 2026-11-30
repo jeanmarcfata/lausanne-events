@@ -141,6 +141,19 @@ def run_scraper(handles, newer_than_iso, posts_per_account=None, max_items=None,
                          "check it in the Apify console.") from None
 
 
+def credit_left():
+    """(USD left of this billing period's Apify credit, last day of the period as 'YYYY-MM-DD'), from the
+    same API as Billing / Usage in the Apify Console. Problem: FetchError."""
+    data = _get(f"{API}/users/me/limits", "checking the Apify credit")
+    try:
+        d = data["data"]
+        left = float(d["limits"]["maxMonthlyUsageUsd"]) - float(d["current"]["monthlyUsageUsd"])
+        end = str((d.get("monthlyUsageCycle") or {}).get("endAt") or "")[:10]
+    except (KeyError, TypeError, ValueError):
+        raise FetchError("Apify's answer about the credit was unreadable.") from None
+    return left, end
+
+
 def _handle_from_url(url):
     if "instagram.com/" not in (url or ""):
         return ""
