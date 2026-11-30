@@ -231,7 +231,7 @@ run.py                 fetch + AI reading (step 1-2)
 digest.py              writes the weekly digest
 selftest.py            offline test, no keys needed
 selftest_site.js       offline test of the website logic (run by selftest.py when Node.js is installed)
-accounts.txt           all handles (161)
+accounts.txt           all handles (160)
 accounts_start_here.txt  the 50 start-here handles
 eventsbot/fetch.py     Apify calls, turns scraper output into posts
 eventsbot/extract.py   the AI prompt + checks (tune RULES here)

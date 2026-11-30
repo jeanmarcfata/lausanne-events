@@ -1,4 +1,4 @@
-# All accounts (161)
+# All accounts (160)
 # One Instagram handle per line. Lines starting with # are ignored.
 # Anything after the handle (separated by spaces) is just a note.
 agepoly                      # AGEPoly (EPFL student union) (EPFL)
@@ -157,8 +157,7 @@ adele.epfl                   # ADELE (EPFL)
 dynamic_epfl                 # Dynamic (EPFL)
 plume_epfl                   # PLUME (EPFL)
 epflbigband                  # EPFL Big Band (EPFL)
-pip_impro                    # PIP (improv troupe of the PET) (EPFL + UNIL)
+pip_impro                    # PIP (Pool d'Impro du Poly, improv troupe of the PET) (EPFL + UNIL)
 concours_chopin_epfl_unil    # Concours Chopin EPFL-UNIL (EPFL + UNIL)
-transition_ecologique_unil   # Transition écologique UNIL (UNIL)
-unilgrc                      # GRC (to check: name from the logos run) (UNIL)
-shaag.ch                     # SHAG (to check: name from the logos run) (UNIL)
+transition_ecologique_unil   # UNIL en transition (ecological transition, UNIL) (UNIL)
+unilgrc                      # Groupe Regards Critiques (UNIL)
