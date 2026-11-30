@@ -1,16 +1,18 @@
 """Make the weekly Instagram carousel from docs/events.json. No Apify, no Gemini: you post it by hand.
 
     python share.py                    # the coming Monday to Sunday (this week if today is a Monday)
-    python share.py --from 2026-12-07  # the 7 days starting that day
+    python share.py --from 2026-12-01  # the 7 days starting that day (to post mid-week)
 
 Writes, in docs/share/:
   01.png, 02.png ...  the slides, 1080x1350: cover, one per day with events (a busy day takes two),
                       "En cours · Ongoing", and "lien en bio"
-  caption.txt         the text to paste under the post, with every organiser's @handle once
-  week.html           a phone page with the slides in order (a download link on each) and the caption with
-                      a Copy button. Not linked from the site: .../share/week.html
-Drawn with Pillow and the Inter font (fonts/, SIL Open Font License). The only pictures used are the clubs'
-profile pictures from docs/logos/: never an Instagram flyer or post image.
+  caption.txt         the text to paste under the post: 3-5 highlights, @mentioning only their organisers
+  week.html           a phone page with the slides in order, each with a download link and the organisers to
+                      tag on it ("Tag people", each organiser once per carousel, 20 at most a slide), and the
+                      caption with a Copy button. Not linked from the site: .../share/week.html
+Names and pictures of the organisers come from accounts.txt and docs/logos/ (so they're up to date even before
+the next "Update events" run). Drawn with Pillow and the Inter font (fonts/, SIL Open Font License). The only
+pictures used are the clubs' profile pictures: never an Instagram flyer or post image.
 """
 import argparse
 import colorsys
@@ -26,11 +28,13 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
 
-from eventsbot import config
+import export
+from eventsbot import config, fetch
 
 W, H = 1080, 1350                     # Instagram portrait (4:5)
 MAX_PER_SLIDE = 6
-MAX_MENTIONS = 20                     # Instagram is widely reported to refuse captions with more @mentions
+MAX_MENTIONS = 5                      # @mentions in the caption: only the highlights' organisers
+MAX_TAGS = 20                         # Instagram's "Tag people" limit per photo
 MAX_CAPTION = 2200                    # Instagram's caption length limit
 MAX_SLIDES = 20                       # Instagram's carousel limit
 HASHTAGS = "#EPFL #UNIL #Lausanne #vieetudiante #studentlife"
@@ -281,6 +285,21 @@ def shown_events(slides):
     return [c["e"] for s in slides for c in s.get("cards", [])]
 
 
+def refresh_organisers(events):
+    """Organisers' name, campus and picture as accounts.txt and docs/logos/ have them now (events.json is
+    only rewritten by the next "Update events" run). Changes the events in place."""
+    info = fetch.load_account_info(config.ROOT / "accounts.txt")
+    for e in events:
+        for o in [e.get("organizer") or {}] + list(e.get("also_posted_by") or []):
+            h = (o.get("handle") or "").lower()
+            if h in info:
+                o["name"] = export.short_name(info[h]["name"])
+                o["campus"] = info[h]["campus"] or o.get("campus") or ""
+            if h and (config.LOGO_DIR / f"{h}.jpg").is_file():
+                o["logo"] = f"logos/{h}.jpg"
+    return events
+
+
 def organisers(events, own=""):
     """Every organiser's handle once (also the accounts that posted the event with them), in order of
     appearance. Not the page's own account."""
@@ -318,26 +337,45 @@ def highlights(events, n=5):
 
 
 def make_caption(slides, start, own=""):
+    """Intro, 3-5 highlights (each with its organiser's @handle, once: 5 @mentions at most), the link line
+    and the hashtags. The other organisers are tagged on the slides instead (see slide_tags)."""
     cover = slides[0]
     n, rng = cover["count"], week_range(start)
     week = [c["e"] for s in slides if s["kind"] == "day" for c in s["cards"]]
     if n:
         lines = [f"Cette semaine sur les campus EPFL et UNIL ({rng}) : {n} événement{'s' if n > 1 else ''} · "
                  f"{n} event{'s' if n > 1 else ''} this week.", ""]
-        for e in highlights(week):
+        mentioned = {(own or "").lower()}
+        for e in highlights(week, MAX_MENTIONS):
             d = date.fromisoformat(e["date"])
             when = f"{JOURS[d.weekday()].capitalize()} {e['start_time']}" if e.get("start_time") \
                 else JOURS[d.weekday()].capitalize()
-            lines.append(f"• {when} · {clean(e.get('title'))}")
+            h = ((e.get("organizer") or {}).get("handle") or "").strip().lstrip("@")
+            who = ""
+            if h and h.lower() not in mentioned:
+                mentioned.add(h.lower())
+                who = f" (@{h})"
+            lines.append(f"• {when} · {clean(e.get('title'))}{who}")
         lines.append("")
     else:
         lines = [f"Cette semaine ({rng}) : rien d'annoncé pour l'instant · Nothing announced yet.", ""]
     lines.append("Programme complet : lien en bio")
-    tags = organisers(shown_events(slides), own)
-    if tags:
-        lines += ["", "Organisateurs : " + " ".join(f"@{h}" for h in tags)]
     lines += ["", HASHTAGS]
     return "\n".join(lines) + "\n"
+
+
+def slide_tags(slides, own="", most=MAX_TAGS):
+    """For Instagram's "Tag people": the handles to tag on each slide. Each organiser (co-posters too) once
+    per carousel, on the first slide where its event is and that still has room (at most `most` a slide).
+    Returns ([handles] per slide, [organisers left out because every slide they're on was full])."""
+    tags, done = [[] for _ in slides], {(own or "").lower()}
+    for i, s in enumerate(slides):
+        for h in organisers([c["e"] for c in s.get("cards", [])], own):
+            if h.lower() not in done and len(tags[i]) < most:
+                tags[i].append(h)
+                done.add(h.lower())
+    left = [h for h in organisers(shown_events(slides), own) if h.lower() not in done]
+    return tags, left
 
 
 # ---------- drawing
@@ -551,17 +589,29 @@ def own_handle():
     return m.group(1) if m else ""
 
 
-def week_html(start, files, caption, data_date, tags):
+def tag_box(handles):
+    """Under a slide: the organisers to tag on it, each with a button that copies the bare handle
+    (what Instagram's "Tag people" search wants)."""
+    if not handles:
+        return ""
+    items = "".join(f'<li><span>@{html.escape(h)}</span><button type="button" class="copy" '
+                    f'data-copy="{html.escape(h)}">Copier</button></li>' for h in handles)
+    return (f'<div class="tags"><p class="tags-h">À taguer sur cette slide · Tag on this slide '
+            f'<span>({len(handles)})</span></p><ul>{items}</ul></div>')
+
+
+def week_html(start, files, caption, data_date, tags, left=()):
     title = f"Le Plan · carrousel {week_range(start)}"
     n = len(files)
     figs = "\n".join(
         f'<li><img src="{name}?v={v}" width="{W}" height="{H}" alt="Slide {i} / {n}" loading="lazy">'
-        f'<a class="btn" href="{name}" download="leplan-{start.isoformat()}-{name}">Télécharger {i}/{n} · Download</a></li>'
-        for i, (name, v) in enumerate(files, 1))
+        f'<a class="btn" href="{name}" download="leplan-{start.isoformat()}-{name}">Télécharger {i}/{n} · Download</a>'
+        f'{tag_box(t)}</li>'
+        for i, ((name, v), t) in enumerate(zip(files, tags), 1))
     warn = ""
-    if len(tags) > MAX_MENTIONS:
-        warn = (f'<p class="warn">{len(tags)} @mentions : Instagram n\'en accepte en général que {MAX_MENTIONS} '
-                f'par publication. Si la publication est refusée, enlève-en quelques-unes.</p>')
+    if left:
+        warn += (f'<p class="warn">Pas de place pour taguer {len(left)} organisateur(s) (20 tags par slide au '
+                 f'plus) : {" ".join("@" + html.escape(h) for h in left)}</p>')
     if n > MAX_SLIDES:
         warn += (f'<p class="warn">{n} slides : Instagram en accepte {MAX_SLIDES} par carrousel. '
                  f'Laisse de côté une partie des slides du milieu.</p>')
@@ -595,13 +645,26 @@ def week_html(start, files, caption, data_date, tags):
              border-radius: 12px; background: #fff; color: inherit; font: 15px/1.45 inherit; }}
   .warn {{ padding: 8px 12px; border-radius: 10px; background: #fcecc4; color: #6b4400; }}
   a {{ color: #c2410c; }}
+  .tags {{ margin-top: 10px; padding: 10px 12px; border: 1px solid #ebe4da; border-radius: 12px; background: #fff; }}
+  .tags-h {{ margin: 0 0 6px; font-weight: 650; }}
+  .tags-h span {{ color: #6a6157; font-weight: 500; }}
+  .tags ul {{ list-style: none; margin: 0; padding: 0; }}
+  .tags li {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0;
+             min-height: 44px; border-top: 1px solid #f1ebe2; }}
+  .tags li span {{ min-width: 0; overflow-wrap: anywhere; }}
+  .copy {{ flex: none; min-width: 84px; min-height: 36px; padding: 0 12px; border: 1px solid #d3c9bb;
+          border-radius: 10px; background: #f7f4ef; color: #1c1915; font: inherit; font-weight: 600;
+          cursor: pointer; }}
+  .copy.done {{ background: #dcf2e2; border-color: #dcf2e2; color: #135e2a; }}
 </style>
 </head>
 <body>
 <main>
 <h1>{html.escape(title)}</h1>
 <p class="sub">{n} slides · données du {html.escape(data_date)} · <a href="#caption">Légende ↓</a></p>
-<p class="tip">Sur iPhone : appui long sur une image → « Ajouter à Photos ».</p>
+<p class="tip">Sur iPhone : appui long sur une image → « Ajouter à Photos ». Les organisateurs à taguer
+(« Identifier des personnes ») sont sous chaque slide : « Copier » copie le nom à coller dans la recherche.</p>
+{warn and '<p class="warn">Voir les remarques sous la légende.</p>'}
 <ol>
 {figs}
 </ol>
@@ -612,13 +675,26 @@ def week_html(start, files, caption, data_date, tags):
 <a class="btn" href="caption.txt" download="leplan-{start.isoformat()}-caption.txt">caption.txt</a>
 </main>
 <script>
+  async function copyText(text, box) {{
+    try {{ await navigator.clipboard.writeText(text); return; }} catch (e) {{}}
+    const t = box || document.createElement("textarea");      // older browsers: select and copy
+    if (!box) {{ t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+                document.body.appendChild(t); }}
+    t.focus(); t.select(); document.execCommand("copy");
+    if (!box) t.remove();
+  }}
   document.getElementById("copy").addEventListener("click", async function () {{
     const box = document.getElementById("cap"), btn = this;
-    try {{ await navigator.clipboard.writeText(box.value); }}
-    catch (e) {{ box.focus(); box.select(); document.execCommand("copy"); }}
+    await copyText(box.value, box);
     btn.textContent = "Copié ✓ · Copied";
     setTimeout(() => {{ btn.textContent = "Copier la légende · Copy"; }}, 2500);
   }});
+  document.querySelectorAll("button.copy").forEach(btn => btn.addEventListener("click", async () => {{
+    await copyText(btn.dataset.copy);
+    document.querySelectorAll("button.copy.done").forEach(b => {{ b.classList.remove("done"); b.textContent = "Copier"; }});
+    btn.classList.add("done");
+    btn.textContent = "Copié ✓";
+  }}));
 </script>
 </body>
 </html>
@@ -629,7 +705,7 @@ def build(data, start, out_dir, own=""):
     """Write the slides, caption.txt and week.html into out_dir. Returns what it made."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    slides = plan(data.get("events") or [], start)
+    slides = plan(refresh_organisers(data.get("events") or []), start)
     files = []
     for i, s in enumerate(slides, 1):
         buf = io.BytesIO()
@@ -644,26 +720,30 @@ def build(data, start, out_dir, own=""):
     (out_dir / "caption.txt").write_text(caption, encoding="utf-8")
     gen = str(data.get("generated_at") or "")[:10]
     data_date = f"{day_month(gen)} {gen[:4]}" if re.fullmatch(r"\d{4}-\d\d-\d\d", gen) else "?"
-    tags = organisers(shown_events(slides), own)
-    (out_dir / "week.html").write_text(week_html(start, files, caption, data_date, tags), encoding="utf-8")
-    return {"slides": slides, "files": [out_dir / f for f, _ in files], "caption": caption, "tags": tags}
+    tags, left = slide_tags(slides, own)
+    (out_dir / "week.html").write_text(week_html(start, files, caption, data_date, tags, left), encoding="utf-8")
+    return {"slides": slides, "files": [out_dir / f for f, _ in files], "caption": caption, "tags": tags,
+            "left": left}
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--from", dest="start", help="first day, YYYY-MM-DD (default: the coming Monday)")
+    ap.add_argument("--from", dest="start", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                    help="first of the 7 days (default: the coming Monday; today if it's a Monday)")
     ap.add_argument("--data", default=str(config.SITE_DIR / "events.json"))
     ap.add_argument("--out", default=str(config.SITE_DIR / "share"))
-    args = ap.parse_args()
-    start = date.fromisoformat(args.start) if args.start else week_start(lausanne_today())
+    args = ap.parse_args(argv)
+    start = args.start or week_start(lausanne_today())
     data = json.loads(Path(args.data).read_text(encoding="utf-8"))
     res = build(data, start, args.out, own_handle())
     kinds = [s["kind"] for s in res["slides"]]
     print(f"Week {week_range(start)} ({start.isoformat()}): {res['slides'][0]['count']} event(s), "
           f"{res['slides'][0]['ongoing']} ongoing -> {len(kinds)} slide(s) in {args.out}: {', '.join(kinds)}")
-    print(f"Caption: {len(res['caption'])} characters, {len(res['tags'])} organiser tag(s).")
-    if len(res["tags"]) > MAX_MENTIONS:
-        print(f"Note: {len(res['tags'])} @mentions; Instagram usually accepts only {MAX_MENTIONS} per post.")
+    mentions = re.findall(r"@[A-Za-z0-9._]+", res["caption"])
+    print(f"Caption: {len(res['caption'])} characters, {len(mentions)} @mention(s). Tags on the slides: "
+          + ", ".join(f"{i}: {len(t)}" for i, t in enumerate(res["tags"], 1) if t))
+    if res["left"]:
+        print(f"Note: no room to tag {len(res['left'])} organiser(s) (20 tags a slide at most).")
     if len(kinds) > MAX_SLIDES:
         print(f"Note: {len(kinds)} slides; an Instagram carousel takes at most {MAX_SLIDES}.")
     if len(res["caption"]) > MAX_CAPTION:

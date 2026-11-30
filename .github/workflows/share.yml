@@ -1,6 +1,7 @@
 # Makes the weekly Instagram carousel (share.py) from docs/events.json and publishes it in docs/share/.
 # No Apify, no Gemini, no secrets. You post it by hand from .../share/week.html (not linked from the site).
 # Manual run: GitHub -> Actions -> "Weekly carousel" -> "Run workflow", or `gh workflow run share.yml`.
+# Starting on another day (to post mid-week): `gh workflow run share.yml -f from=2026-12-01`.
 name: Weekly carousel
 
 on:
@@ -8,6 +9,11 @@ on:
     - cron: "0 15 * * 0"     # Sundays 15:00 UTC = 16:00 in Lausanne in winter (17:00 in summer).
                              # GitHub often starts scheduled runs a bit late.
   workflow_dispatch:
+    inputs:
+      from:
+        description: "First day, YYYY-MM-DD (empty: the coming Monday)"
+        type: string
+        default: ""
 
 permissions:
   contents: write            # to commit docs/share/
@@ -33,9 +39,12 @@ jobs:
       - name: Install
         run: pip install -r requirements.txt
 
-      # The coming Monday to Sunday (this week when run on a Monday).
+      # The coming Monday to Sunday (this week when run on a Monday), or the 7 days from the "from" input.
+      # The input goes through an env variable, never pasted into the script.
       - name: Make the carousel
-        run: python share.py
+        run: python share.py ${FROM_DAY:+--from "$FROM_DAY"}
+        env:
+          FROM_DAY: ${{ inputs.from }}
 
       - name: Publish docs/share/
         run: |

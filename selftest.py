@@ -9,6 +9,7 @@ import argparse
 import contextlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,7 @@ from datetime import datetime, timezone
 import requests
 
 import export
+import icons
 import logos
 import run
 import share
@@ -218,15 +220,15 @@ def main():
     g = export.guess_campus
     check(g("agepoly", info) == "EPFL" and g("fbm_unil", info) == "UNIL" and g("transition_ecologique_unil", info) == "UNIL"
           and g("xyz_epfl_unil", info) == "EPFL + UNIL", "known accounts from accounts.txt; others from 'epfl'/'unil' in the handle")
-    check(g("shaag.ch", info, ["barsatellite"]) == "EPFL" and g("shaag.ch", info, ["barsatellite", "grange_unil"]) == "EPFL + UNIL"
-          and g("shaag.ch", info) == "", "else from the accounts that also posted it; else unknown ('')")
+    check(g("someclub.ch", info, ["barsatellite"]) == "EPFL" and g("someclub.ch", info, ["barsatellite", "grange_unil"]) == "EPFL + UNIL"
+          and g("someclub.ch", info) == "", "else from the accounts that also posted it; else unknown ('')")
     c3 = db.connect(":memory:")
-    for owner, also in (("fbm_unil", ""), ("shaag.ch", "barsatellite"), ("someone", "")):
+    for owner, also in (("fbm_unil", ""), ("someclub.ch", "barsatellite"), ("someone", "")):
         c3.execute("INSERT INTO events(post_id, owner, post_url, title, date, needs_check, also_posted_by, created_at) "
                    "VALUES (?, ?, 'https://www.instagram.com/p/X/', ?, ?, 0, ?, '')",
                    (owner, owner, f"Event by {owner}", FRI.isoformat(), also))
     camp = {e["organizer"]["handle"]: e["organizer"]["campus"] for e in export.build(c3, today=THU)["events"]}
-    check(camp == {"fbm_unil": "UNIL", "shaag.ch": "EPFL", "someone": ""},
+    check(camp == {"fbm_unil": "UNIL", "someclub.ch": "EPFL", "someone": ""},
           "events.json: guessed campus filled in (the website shows unknown ones under both EPFL and UNIL)")
     check(any(e["unconfirmed"] for e in evs) and any(e["end_date"] for e in evs),
           "unconfirmed flag and end dates carried over")
@@ -434,13 +436,30 @@ def main():
                              "logo": "logos/grange_unil.jpg"})]
     res = share.build({"events": tagged, "generated_at": gen}, MON, out, "leplan.lausanne")
     cap = res["caption"]
-    tags = next(x for x in cap.splitlines() if x.startswith("Organisateurs : ")).split(" : ", 1)[1].split()
-    check(tags == ["@agepoly", "@barsatellite", "@clicepfl", "@grange_unil", "@musee"],
-          "caption: every organiser tagged once (co-posters too, any letter case), never the page's own account")
     bullets = [x for x in cap.splitlines() if x.startswith("• ")]
-    check(3 <= len(bullets) <= 5 and not any("Event 4" in b for b in bullets) and "• Lundi 18:00 · Event 1" in bullets
-          and "• Vendredi 18:00 · Soirée Karaoké" in bullets,
-          "caption: 3-5 highlights (day + time + title, emoji left out), unconfirmed events never among them")
+    check(bullets == ["• Lundi 18:00 · Event 1 (@agepoly)", "• Mardi 18:00 · Event 2",
+                      "• Mercredi 18:00 · Event 3 (@barsatellite)", "• Vendredi 18:00 · Soirée Karaoké (@grange_unil)"],
+          "caption: 3-5 highlights (day + time + title, emoji left out), each organiser @mentioned once; "
+          "unconfirmed events never among them")
+    check("Organisateurs" not in cap and re.findall(r"@[\w.]+", cap) == ["@agepoly", "@barsatellite", "@grange_unil"],
+          "caption: no list of every organiser, only the highlights' organisers are @mentioned")
+    many = [sev(300 + i, (MON + timedelta(days=i)).isoformat(), org=f"club{i}") for i in range(7)]
+    check(len(re.findall(r"@[\w.]+", share.make_caption(share.plan(many, MON), MON))) == share.MAX_MENTIONS == 5,
+          "caption: 5 @mentions at most, even with events on every day")
+    check(res["tags"] == [[], ["agepoly"], [], ["barsatellite", "clicepfl"], [], ["grange_unil"], ["musee"], []]
+          and not res["left"],
+          "slides: each organiser to tag once per carousel (co-posters too, any letter case), on the first slide "
+          "it's on; never the page's own account; none on the cover or the last slide")
+    crowd = [sev(400, "2026-12-07", org="a0", also_posted_by=[{"handle": f"a{i}"} for i in range(1, 25)]),
+             sev(401, "2026-12-08", org="a24", also_posted_by=[{"handle": "a1"}, {"handle": "a22"}])]
+    tags, left = share.slide_tags(share.plan(crowd, MON))
+    check(tags[1] == [f"a{i}" for i in range(20)] and tags[2] == ["a24", "a22"] and left == ["a20", "a21", "a23"],
+          "slides: 20 tags at most a slide; one that doesn't fit goes on its next slide, else it's reported")
+    fresh = share.refresh_organisers([sev(500, "2026-12-07", org="agepoly",
+                                          organizer={"handle": "agepoly", "name": "agepoly", "campus": ""})])
+    check(fresh[0]["organizer"]["name"] == "AGEPoly" and fresh[0]["organizer"]["campus"] == "EPFL"
+          and fresh[0]["organizer"]["logo"] == "logos/agepoly.jpg",
+          "organiser names, campus and picture come from accounts.txt and docs/logos/ (up to date before the next export)")
     check("Programme complet : lien en bio" in cap and cap.rstrip().endswith(share.HASHTAGS)
           and share.HASHTAGS == "#EPFL #UNIL #Lausanne #vieetudiante #studentlife",
           "caption: 'Programme complet : lien en bio' and the 5 hashtags")
@@ -450,8 +469,29 @@ def main():
           "slides: cover, one per day with events, 'En cours', 'lien en bio'; caption.txt written")
     page = (out / "week.html").read_text(encoding="utf-8")
     check(all(f'src="{i:02d}.png?v=' in page and f'href="{i:02d}.png" download=' in page for i in range(1, 9))
-          and "navigator.clipboard" in page and "@barsatellite" in page and "noindex" in page,
+          and "navigator.clipboard" in page and "noindex" in page,
           "week.html: every slide in order with a download link, the caption and a Copy button")
+    items = page.split("<li><img ")[1:]
+    check(len(items) == 8 and [it.count('class="copy" data-copy=') for it in items] == [len(t) for t in res["tags"]]
+          and 'data-copy="clicepfl"' in items[3] and "Tag on this slide" in items[3] and "Tag on this slide" not in items[0],
+          "week.html: under each slide, its organisers to tag, each with a Copy button (bare handle)")
+    tue = date(2026, 12, 8)
+    (tmp / "ev.json").write_text(json.dumps({"events": tagged, "generated_at": gen}), encoding="utf-8")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        share.main(["--from", "2026-12-08", "--data", str(tmp / "ev.json"), "--out", str(tmp / "share_tue")])
+    p = share.plan(tagged, tue)
+    check("Week 8–14 déc. (2026-12-08)" in buf.getvalue() and p[0]["per_day"][0][0] == tue
+          and [s["day"] for s in p if s["kind"] == "day"] == [date(2026, 12, d) for d in (8, 9, 10, 11)]
+          and [e["id"] for e in share.week_events(tagged, tue)[1]] == [5],
+          "--from 2026-12-08: the 7 days from that Tuesday (cover '8–14 déc.'); Monday's event is left out")
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            share.main(["--from", "2026-13-01", "--data", str(tmp / "ev.json"), "--out", str(tmp / "share_tue")])
+        bad = False
+    except SystemExit:
+        bad = True
+    check(bad, "--from with an impossible date stops with a clear error")
     share.build({"events": [], "generated_at": gen}, MON, out, "leplan.lausanne")
     check(sorted(p.name for p in out.glob("*.png")) == ["01.png", "02.png"],
           "slides left over from a longer week are deleted")
@@ -462,8 +502,35 @@ def main():
           and "git add -A docs/share/" in swf and "git diff --cached --quiet" in swf
           and swf.index("git pull --rebase") < swf.index("git push"),
           "share.yml: Sundays 15:00 UTC + by hand; commits docs/share/ only if changed; pulls before pushing")
+    check("      from:" in swf and "type: string" in swf and 'FROM_DAY: ${{ inputs.from }}' in swf
+          and 'python share.py ${FROM_DAY:+--from "$FROM_DAY"}' in swf and all("${{" not in x for x in swf.splitlines() if "python share.py" in x),
+          "share.yml: optional 'from' input, passed as --from through an env variable (never pasted into the script)")
     check((config.ROOT / "fonts" / "OFL.txt").is_file() and all((share.FONT_DIR / f).is_file() for f in share.FONTS.values()),
           "the font (Inter, SIL Open Font License) is in the repo")
+
+    print("Website icons and link preview (icons.py)")
+    made = icons.make(icons.LOGO, tmp / "icons")
+    sizes = {f.name: Image.open(f).size for f in made}
+    with Image.open(tmp / "icons" / "favicon.ico") as ico:
+        ico_sizes = sorted(ico.info.get("sizes", []))
+    check(sizes == {"favicon.ico": (48, 48), "apple-touch-icon.png": (180, 180), "icon-192.png": (192, 192),
+                    "icon-512.png": (512, 512), "og-image.png": (1200, 630)}
+          and ico_sizes == [(16, 16), (32, 32), (48, 48)],
+          "icons.py: favicon.ico (16/32/48), apple-touch-icon 180, Android 192/512, og-image 1200x630")
+    check(all((config.SITE_DIR / f.name).read_bytes() == f.read_bytes() for f in made),
+          "the icons in docs/ are up to date with leplan-logo-1080.png")
+    with Image.open(tmp / "icons" / "og-image.png") as og:
+        check(og.getpixel((5, 5)) == og.getpixel((1194, 624)) == Image.open(icons.LOGO).convert("RGB").getpixel((2, 2))
+              and (tmp / "icons" / "og-image.png").stat().st_size < 300_000,
+              "og-image: the logo widened with its own background colour, under 300 KB (WhatsApp's limit)")
+    head = (config.SITE_DIR / "index.html").read_text(encoding="utf-8")
+    manifest = json.loads((config.SITE_DIR / "site.webmanifest").read_text(encoding="utf-8"))
+    check('href="favicon.ico"' in head and 'href="apple-touch-icon.png"' in head and 'href="site.webmanifest"' in head
+          and '<meta property="og:image" content="https://jeanmarcfata.github.io/lausanne-events/og-image.png">' in head
+          and 'property="og:title"' in head and 'name="twitter:card" content="summary_large_image"' in head
+          and "data:image/svg" not in head
+          and all((config.SITE_DIR / i["src"]).is_file() for i in manifest["icons"]),
+          "index.html: favicon, iPhone icon, manifest and og:image (full address) for link previews")
 
     print("Holiday pause (FETCH_PAUSE)")
     xmas = "2026-12-20..2027-01-04"
@@ -929,7 +996,8 @@ def main():
             elif h != "silentclub":                       # silentclub: no row at all
                 rows.append({"username": h, "inputUrl": f"https://www.instagram.com/{h}", "private": h == "privclub",
                              "profilePicUrlHD": f"https://cdn.example/{h}_hd.jpg",
-                             "profilePicUrl": f"https://cdn.example/{h}.jpg", "biography": "not kept"})
+                             "profilePicUrl": f"https://cdn.example/{h}.jpg", "biography": "not kept",
+                             "fullName": f"{h.capitalize()} Lausanne"})
         return rows, {"id": "run9", "usageTotalUsd": 0.0123}
 
     ld = tmp / "logos"
@@ -989,6 +1057,8 @@ def main():
               "only <handle>.jpg pictures are written: no Instagram links stored anywhere")
         check("@typo_club: not found" in out and "@silentclub: no answer" in out and "@nopic: no profile picture" in out
               and "$0.0123" in out, "end of run: accounts that got no picture (and why), and the run's cost")
+        check('@newclub: Instagram name "Newclub Lausanne"' in out and "not kept" not in out,
+              "the log shows each new account's Instagram name (for accounts.txt), not its biography")
         n = len(asked)
         run_logos()
         check(asked[n:] == [["typo_club", "silentclub", "nopic"]], "the next run only asks about the ones still missing")

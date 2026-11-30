@@ -14,7 +14,9 @@ student associations and venues, and publishes them:
    `apify~instagram-profile-scraper`), run by hand with the "Download logos" workflow (`logos.yml`, no cron).
 6. `share.py` — the weekly Instagram carousel from `docs/events.json` (no Apify, no Gemini): 1080x1350 PNG
    slides drawn with Pillow + Inter (`fonts/`, OFL), `caption.txt` and `week.html` in `docs/share/` (not linked
-   from the site; Jean Marc posts by hand). Workflow `share.yml`: Sundays 15:00 UTC + manual.
+   from the site; Jean Marc posts by hand). Workflow `share.yml`: Sundays 15:00 UTC + manual (input `from`).
+   Caption: only the highlights' organisers are @mentioned (5 max); the rest are "Tag people" tags per slide.
+7. `icons.py` — favicon, home-screen icons and og:image (`docs/og-image.png`) from `leplan-logo-1080.png`.
 
 GitHub Actions (`.github/workflows/update.yml`) runs steps 1-3 every 3 days at 05:17 UTC (cron `17 5 */3 * *`)
 and commits `docs/events.json`. Scheduled runs skip Apify during `FETCH_PAUSE` (`eventsbot/config.py`) and when
@@ -56,4 +58,6 @@ gh workflow run logos.yml                        # download the missing profile 
 gh workflow run update.yml -f fetch=false        # GitHub run without Apify: read stored posts, export, publish
 .venv\Scripts\python share.py                    # weekly Instagram carousel -> docs/share/
 gh workflow run share.yml                        # same on GitHub, commits docs/share/
+gh workflow run share.yml -f from=2026-12-01     # carousel for the 7 days from that day (posting mid-week)
+.venv\Scripts\python icons.py                    # site icons + link preview from leplan-logo-1080.png
 ```

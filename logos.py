@@ -215,6 +215,8 @@ def download(accounts, optout):
             continue
         seen.add(h)
         missing.pop(h, None)
+        if row.get("fullName"):                  # helps give the account a clean name in accounts.txt
+            print(f"  @{h}: Instagram name \"{row['fullName']}\"")
         url = row.get("profilePicUrlHD") or row.get("profilePicUrl")
         data = url and download_picture(url)
         if not url:

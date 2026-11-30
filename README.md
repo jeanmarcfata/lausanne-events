@@ -129,16 +129,27 @@ Every Sunday at 15:00 UTC (16:00 in Lausanne in winter) GitHub runs **Weekly car
 reads `docs/events.json` and makes the carousel for the coming Monday → Sunday in `docs/share/`. You post it by hand:
 open **https://jeanmarcfata.github.io/lausanne-events/share/week.html** on your phone (not linked from the
 site), save the slides (download link under each, or long-press → "Add to Photos"), then tap **Copy** under
-the caption and paste it in Instagram.
+the caption and paste it in Instagram. Under each slide, "À taguer sur cette slide" lists the organisers to
+tag on that photo with Instagram's **Tag people** (each one's **Copier** button copies the handle to paste in
+the search).
 - Slides (1080×1350 PNG): cover (dates, events per day), one per day with events (a busy day takes two:
   at most 6 events a slide), "En cours · Ongoing" (exhibitions that started earlier), and "lien en bio".
   No flyers or post pictures: only the clubs' profile pictures from `docs/logos/`.
-- `caption.txt`: intro, 3–5 highlights, "Programme complet : lien en bio", every organiser's @handle once, 5 hashtags.
-  Instagram is widely reported to accept only about 20 @mentions per post: when there are more, `week.html`
-  says so; if Instagram refuses the post, remove a few.
-- Again by hand: `gh workflow run share.yml`, or locally `python share.py` (`--from 2026-12-07` for another week).
-  Run on a Monday, it makes that week's carousel.
+- `caption.txt`: intro, 3–5 highlights each with its organiser's @handle (5 @mentions at most, so a new account
+  doesn't look like spam), "Programme complet : lien en bio", 5 hashtags.
+- Tags on the slides: every organiser once per carousel (co-posters too), on the first slide where its event is,
+  20 at most a slide (Instagram's limit per photo).
+- Names and pictures come from `accounts.txt` and `docs/logos/` at that moment.
+- Again by hand: `gh workflow run share.yml`, or locally `python share.py`. Run on a Monday, it makes that
+  week's carousel. **Posting mid-week:** `gh workflow run share.yml -f from=2026-12-01` (or the "from" box in
+  "Run workflow", or `python share.py --from 2026-12-01`): the 7 days from that day, and the cover shows them.
 - Drawn with Pillow and the Inter font (`fonts/`, SIL Open Font License: free to use and redistribute).
+
+### Site icon and link previews
+`leplan-logo-1080.png` is the source. `python icons.py` makes the browser icon (`docs/favicon.ico`), the phone
+home-screen icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, listed in `site.webmanifest`) and
+`docs/og-image.png` (1200×630, the picture shown when someone shares the site's link). After changing the logo:
+replace the file, run `python icons.py`, commit and push.
 
 ### Logos (the round profile pictures on the website)
 Each event card shows the organiser's Instagram profile picture (96 px, in `docs/logos/<handle>.jpg`), or a
@@ -220,7 +231,7 @@ run.py                 fetch + AI reading (step 1-2)
 digest.py              writes the weekly digest
 selftest.py            offline test, no keys needed
 selftest_site.js       offline test of the website logic (run by selftest.py when Node.js is installed)
-accounts.txt           all handles (156)
+accounts.txt           all handles (161)
 accounts_start_here.txt  the 50 start-here handles
 eventsbot/fetch.py     Apify calls, turns scraper output into posts
 eventsbot/extract.py   the AI prompt + checks (tune RULES here)
@@ -228,6 +239,7 @@ eventsbot/dedupe.py    merges the same event posted by several accounts
 eventsbot/digest.py    the digest layout
 export.py              writes docs/events.json for the website
 share.py               the weekly Instagram carousel -> docs/share/ (slides, caption.txt, week.html)
+icons.py               site icons + link-preview picture from leplan-logo-1080.png -> docs/
 fonts/                 Inter, the carousel's font (SIL Open Font License, OFL.txt)
 logos.py               downloads the profile pictures into docs/logos/ (--tidy: converts yours)
 logos_optout.txt       accounts whose picture must not be shown
