@@ -406,6 +406,9 @@ def main():
     db.set_meta(c2, "last_full_fetch_at", "2026-12-03T06:00:00+00:00")
     b, full = run.plan_fetch(c2, hs, now)
     check(len(b) == 2 and b[1][1] == ["barsatellite", "clicepfl"] and full, "every 6 days: quiet accounts too")
+    b, full = run.plan_fetch(c2, hs, now, skip_quiet=True)
+    check(len(b) == 1 and b[0][1] == ["agepoly"] and not full,
+          "low credit: the quiet-account check can be left out (and stays due)")
 
     print("New accounts in accounts.txt")
     db.set_meta(c2, "last_full_fetch_at", "2026-12-06T06:00:00+00:00")
@@ -540,6 +543,48 @@ def main():
             code, lines = run_main()
             check(code == 0 and len(calls) > n and any("Apify credit left this billing period: $4.00" in x for x in lines),
                   "enough credit: fetches as usual (and says how much is left)")
+
+            # credit enough for the active accounts, not for the check of quiet accounts (main accounts.txt only)
+            root = tmp / "root"
+            root.mkdir()
+            quiet = [f"quiet{i:02d}" for i in range(30)]
+            (root / "accounts.txt").write_text("".join(h + "\n" for h in ["agepoly"] + quiet), encoding="utf-8")
+            c9, now9 = db.connect(":memory:"), datetime.now(timezone.utc).replace(microsecond=0)
+            db.insert_post(c9, {"id": "recent9", "owner": "agepoly", "url": "", "caption": "", "image_urls": [],
+                                "posted_at": (now9 - timedelta(days=2)).isoformat(), "location": None})
+            db.set_meta(c9, "last_fetch_at", (now9 - timedelta(days=3)).isoformat())
+            db.set_meta(c9, "last_full_fetch_at", (now9 - timedelta(days=7)).isoformat())   # the check is due
+            run.remember_accounts(c9, ["agepoly"] + quiet)
+            real_root = config.ROOT
+            config.ROOT, db.connect = root, (lambda *a, **k: c9)
+            sys.argv = ["run.py", "--accounts", str(root / "accounts.txt")]
+            try:
+                check(run.fetch_cost(1) < 0.15 < run.fetch_cost(31), "(scenario: $0.15 covers 1 account, not 31)")
+                apify.used = 5.0 - 0.15
+                n, last, last_full = len(calls), db.get_meta(c9, "last_fetch_at"), db.get_meta(c9, "last_full_fetch_at")
+                code, lines = run_main()
+                check(code == 0 and [c[0] for c in calls[n:]] == [["agepoly"]]
+                      and db.get_meta(c9, "last_fetch_at") != last and db.get_meta(c9, "last_full_fetch_at") == last_full,
+                      "credit for the active accounts only: they're fetched, the quiet-account check is skipped "
+                      "(still due next run), the run stays green")
+                summary = lines[next(i for i, x in enumerate(lines) if x.startswith("3/3 Done")):]
+                check(any(x.startswith("::warning::Apify credit low: $0.15 left") and "Skipped only the check of quiet" in x
+                          for x in summary), "...and the run summary says so (a GitHub warning, no failure email)")
+                apify.used = 5.0 - 0.05
+                n = len(calls)
+                code, lines = run_main()
+                check(code == 1 and len(calls) == n and "even the active accounts alone need about $0.10" in lines[-1]
+                      and lines[-1].startswith("::error::Apify credit too low: $0.05 left"),
+                      "not even enough for the active accounts: no fetch at all, run ends red")
+                apify.used = 1.0
+                n = len(calls)
+                code, lines = run_main()
+                check(code == 0 and [c[0] for c in calls[n:]] == [["agepoly"], quiet]
+                      and db.get_meta(c9, "last_full_fetch_at") != last_full
+                      and not any("::warning::" in x for x in lines),
+                      "credit back: the skipped quiet-account check runs at the next run")
+            finally:
+                config.ROOT = real_root
         finally:
             db.connect, extract.extract_post, sys.argv = real_connect, real_extract, real_argv
     finally:

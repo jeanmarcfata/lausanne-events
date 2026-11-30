@@ -148,10 +148,13 @@ about accounts that have no picture yet (about 0.26 cents each) and never replac
   post; if even that is empty it counts as private: it is skipped, re-checked every 30 days, and listed
   at the end of each run (with handles that don't exist on Instagram) so you know whom to contact.
   Check **Billing / Usage** in the Apify Console once a week.
-- **Credit guard:** before fetching, the bot asks Apify how much credit is left this billing period. If
-  it doesn't cover the run's estimate (0.27 cents per account asked, +20%, + $0.10 margin), the run
-  doesn't call Apify, still reads the stored posts and updates the website, then ends red with
-  "Apify credit too low: $X left" (GitHub emails you). The credit renews at the start of the next period.
+- **Credit guard:** before fetching, the bot asks Apify how much credit is left this billing period and
+  compares it with the run's estimate (0.27 cents per account asked, +20%, + $0.10 margin).
+  Not enough for the whole run but enough for the active accounts: it skips only the check of quiet
+  accounts (that waits for a later run), fetches the active ones, and says so in the run summary (a
+  warning; the run stays green). Not even enough for that: no Apify call at all; it still reads the
+  stored posts and updates the website, then ends red with "Apify credit too low: $X left" (GitHub
+  emails you). The credit renews at the start of the next period.
 - **Holiday pause:** `FETCH_PAUSE` in `eventsbot/config.py` (now `2026-12-20..2027-01-04`). Scheduled
   runs on those days don't call Apify; they still read stored posts and update the website, so past
   events drop off. Manual runs still fetch. Several periods: separate them with commas; `""` = no pause.

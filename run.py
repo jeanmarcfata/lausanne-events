@@ -169,9 +169,10 @@ def hidden_report(con, handles):
     return lines
 
 
-def plan_fetch(con, handles, now, days=None, full_list=True):
+def plan_fetch(con, handles, now, days=None, full_list=True, skip_quiet=False):
     """Decide which accounts to fetch and from when. Returns (batches, is_full_sweep)
-    where batches is a list of (label, handles, since_datetime)."""
+    where batches is a list of (label, handles, since_datetime).
+    skip_quiet: leave out the check of quiet accounts even if it's due (low Apify credit); it stays due."""
     last = db.get_meta(con, "last_fetch_at")
     last_full = db.get_meta(con, "last_full_fetch_at") or last   # before v2.1, every run was a full one
     if days:
@@ -192,7 +193,7 @@ def plan_fetch(con, handles, now, days=None, full_list=True):
         quiet = [h for h in handles if h not in active]
         if active:
             batches.append((f"{len(active)} active accounts", active, datetime.fromisoformat(last) - OVERLAP))
-        sweep = now - datetime.fromisoformat(last_full) >= timedelta(days=config.FULL_SWEEP_DAYS)
+        sweep = (not skip_quiet) and now - datetime.fromisoformat(last_full) >= timedelta(days=config.FULL_SWEEP_DAYS)
         if sweep and quiet:
             batches.append((f"{len(quiet)} quiet accounts (weekly check)", quiet,
                             datetime.fromisoformat(last_full) - OVERLAP))
@@ -230,27 +231,41 @@ def fetch_cost(n_accounts):
     return n_accounts * ROWS_PER_ACCOUNT * config.APIFY_USD_PER_ROW + config.APIFY_CREDIT_MARGIN_USD
 
 
-def credit_problem(n_accounts):
-    """None if this billing period's Apify credit covers the fetch, else the message for the end of the run.
-    If the credit can't be checked, the fetch goes ahead (on the free plan Apify stops by itself at the limit)."""
-    need = fetch_cost(n_accounts)
+def credit_decision(n_full, n_lite=None):
+    """What this billing period's Apify credit allows. n_full: accounts the whole run asks; n_lite: accounts it
+    asks without the check of quiet accounts (None: no such check this run). Returns
+      ("all", None)   the whole run fits (or the credit can't be checked: on the free plan Apify stops by
+                      itself at its limit),
+      ("lite", note)  only without the quiet-account check: that check waits for a later run,
+      ("none", msg)   not even that: no fetch at all, and the run ends red with msg."""
+    need = fetch_cost(n_full)
     try:
         left, end = fetch.credit_left()
     except fetch.FetchError as e:
         print(f"    Couldn't check the Apify credit, fetching anyway: {e}")
-        return None
-    renew = (date.fromisoformat(end) + timedelta(days=1)).strftime("%d %b %Y") if end else "the next billing period"
+        return "all", None
     print(f"1/3 Apify credit left this billing period: ${left:.2f} (this run needs about ${need:.2f} with margin).")
     if left >= need:
-        return None
-    return (f"Apify credit too low: ${left:.2f} left, and this run's fetch needs about ${need:.2f}. Skipped fetching "
-            f"(no Apify call); stored posts were still read and the website updated. The credit renews on {renew}.")
+        return "all", None
+    lite = fetch_cost(n_lite) if n_lite else None
+    if lite is not None and left >= lite:
+        return "lite", (f"Apify credit low: ${left:.2f} left, not enough for the whole run (about ${need:.2f}). Skipped "
+                        f"only the check of quiet accounts (it waits for a later run) and fetched the active accounts "
+                        f"(about ${lite:.2f}).")
+    renew = (date.fromisoformat(end) + timedelta(days=1)).strftime("%d %b %Y") if end else "the next billing period"
+    if lite is not None:
+        needs = f"even the active accounts alone need about ${lite:.2f}"
+    else:
+        needs = f"this run's fetch needs about ${need:.2f}"
+    return "none", (f"Apify credit too low: ${left:.2f} left, and {needs}. Skipped fetching (no Apify call); stored "
+                    f"posts were still read and the website updated. The credit renews on {renew}.")
 
 
-def do_fetch(con, args):
+def do_fetch(con, args, notes=None):
     """Fetch new posts. Returns None, or a message for the end of the run (which then ends red) if the Apify
     credit left is too low for this fetch (nothing is fetched), or if EVERY fetch batch failed (Apify really
-    down: one failed batch next to working ones is a blip, and the next run fetches the missed period again)."""
+    down: one failed batch next to working ones is a blip, and the next run fetches the missed period again).
+    notes (a list): gets a line for the run summary when low credit made the run skip the quiet-account check."""
     path = config.ROOT / "accounts_start_here.txt" if args.start_here else args.accounts
     handles = fetch.load_accounts(path)
     now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -261,18 +276,28 @@ def do_fetch(con, args):
     full_list = (not args.start_here) and Path(path).resolve() == (config.ROOT / "accounts.txt").resolve()
     hidden = hidden_accounts(con)            # private / not found: skipped, re-checked every 30 days
     due = [h.lower() for h in handles if h.lower() in hidden and recheck_due(hidden[h.lower()], now)]
-    preview, _ = plan_fetch(con, [h for h in handles if h.lower() not in hidden], now,
-                            days=args.days, full_list=full_list)
-    n_asked = len(due) + sum(len(hs) for _, hs, _ in preview)
-    if n_asked and (low := credit_problem(n_asked)):         # before any Apify call (checks cost rows too)
-        print(f"    {low}")
-        return low
+    # the Apify credit, before any Apify call (the checks cost rows too)
+    visible = [h for h in handles if h.lower() not in hidden]
+    count = lambda plan: len(due) + sum(len(hs) for _, hs, _ in plan)                # noqa: E731
+    n_full = count(plan_fetch(con, visible, now, days=args.days, full_list=full_list)[0])
+    n_lite = count(plan_fetch(con, visible, now, days=args.days, full_list=full_list, skip_quiet=True)[0])
+    skip_quiet = False
+    if n_full:
+        verdict, msg = credit_decision(n_full, n_lite if n_lite < n_full else None)
+        if verdict == "none":
+            print(f"    {msg}")
+            return msg
+        if verdict == "lite":
+            print(f"    {msg}")
+            skip_quiet = True
+            if notes is not None:
+                notes.append(msg)
     if due:                                  # first, so the ones visible again are fetched in this run
         print(f"1/3 Re-checking {len(due)} private / not-found account(s)...")
         probe_accounts(con, due, now)
         hidden = hidden_accounts(con)
     batches, full = plan_fetch(con, [h for h in handles if h.lower() not in hidden], now,
-                               days=args.days, full_list=full_list)
+                               days=args.days, full_list=full_list, skip_quiet=skip_quiet)
     failed = 0
     answers = {}                             # accounts that came back without posts: kind of answer
     for label, hs, since in batches:
@@ -346,7 +371,8 @@ def main():
                 args.no_fetch = True
         except ValueError as e:
             print(f"    {e}: ignored, fetching as usual.")
-    problem = None if args.no_fetch else do_fetch(con, args)
+    notes = []                                          # lines for the summary (low Apify credit)
+    problem = None if args.no_fetch else do_fetch(con, args, notes)
 
     # 2. read with the AI
     todo = db.unprocessed_posts(con, limit=args.limit)
@@ -395,6 +421,8 @@ def main():
                            (date.today().isoformat(),)).fetchone()[0]
     print(f"3/3 Done: {event_posts} event post(s), {events_new} new event(s), {events_merged} merged duplicate(s), "
           f"{failed} failed. {upcoming} upcoming event(s) stored.")
+    for note in notes:           # also shown on the GitHub run's summary page (a warning: the run stays green)
+        print(f"::warning::{note}")
     if stats.get("strong_used"):
         print(f"    {stats['strong_used']} newsletter/calendar post(s) read with {config.GEMINI_MODEL_STRONG}.")
     if stats.get("strong_busy"):
