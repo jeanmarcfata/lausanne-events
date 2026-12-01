@@ -184,12 +184,13 @@ ok(timed.endsWith("\r\n") && timed.split("\r\n").every(l => Buffer.byteLength(l)
 const long = L.icsText(Object.assign({ date: "2026-12-04", start_time: "20:00" }, base, { summary: "é".repeat(200) }), now);
 ok(long.split("\r\n").every(l => Buffer.byteLength(l) <= 75), "long accented text folded by bytes");
 
-// "Intéressé·e · Interested" counts: threshold, "🔥 Populaire", device id
-ok(L.countText(0, 1) === "" && L.countText(1, 1) === "1 intéressé·e" && L.countText(7, 1) === "7 intéressé·e·s",
-   "count text: '1 intéressé·e', '7 intéressé·e·s'; nothing at 0");
-ok(L.countText(4, 5) === "" && L.countText(5, 5) === "5 intéressé·e·s" && L.countText(0, 0) === "",
+// "Intéressé·e" counts: threshold, "🔥 Populaire", device id
+ok(L.countLabel(0, 1) === "" && L.countLabel(1, 1) === "1" && L.countLabel(12, 1) === "12",
+   "count next to the star: '★ 12'; nothing at 0");
+ok(L.countLabel(4, 5) === "" && L.countLabel(5, 5) === "5" && L.countLabel(0, 0) === "",
    "count shown only from COUNT_THRESHOLD on (4 with threshold 5: hidden)");
-ok(L.SITE.COUNT_THRESHOLD === 5, "no COUNT_THRESHOLD in config.js: 5");
+ok(L.SITE.COUNT_THRESHOLD === 5 && L.SITE.IOS_HAPTIC_OVERLAY === true,
+   "without config.js: COUNT_THRESHOLD 5, IOS_HAPTIC_OVERLAY on");
 const P = "2026-12-01";                                     // a Tuesday; the week view goes to Mon 7 Dec
 const pe = (id, date, time, extra) => post(id, date, Object.assign({ start_time: time }, extra));
 const pop = [pe(1, "2026-12-01", "18:00"), pe(2, "2026-12-02", "18:00"), pe(3, "2026-12-03", "18:00"),
@@ -215,5 +216,49 @@ ds.setItem("lausanne-events:device", "tampered");
 ok(L.deviceId(ds) !== "tampered" && /^[0-9a-f-]{36}$/.test(L.deviceId(ds)), "a bad stored id is replaced");
 ok(L.deviceId(fakeStorage(() => true)) === null && L.deviceId(null) === null,
    "storage blocked: no device id (nothing counted; the page still works)");
+
+// "Ce soir": after 17:00 in Lausanne, Today = the evening (30 min ago -> 05:00 next morning)
+const night = [ev(21, "2026-12-04", "12:00"), ev(22, "2026-12-04", "18:00"), ev(23, "2026-12-04", "18:45"),
+               ev(24, "2026-12-04", "21:00"), ev(25, "2026-12-05", "01:00"), ev(26, "2026-12-05", "10:00"),
+               ev(27, "2026-12-04", null), ev(28, "2026-12-05", "03:30"), ev(29, "2026-12-05", "05:00")];
+const tn = iso => L.tonight(night, new Date(iso)).map(e => e.id).join();
+ok(L.zurichClock(new Date("2026-12-04T16:10:00Z")).time === "17:10" && L.zurichClock(new Date("2026-07-04T16:10:00Z")).time === "18:10",
+   "Lausanne clock: UTC+1 in winter, +2 in summer");
+ok(!L.isEvening(new Date("2026-12-04T15:59:00Z")) && L.isEvening(new Date("2026-12-04T16:00:00Z"))
+   && L.isEvening(new Date("2026-12-05T03:59:00Z")) && !L.isEvening(new Date("2026-12-05T04:00:00Z")),
+   "evening = 17:00 to 05:00 Lausanne time (16:59 no, 17:00 yes, 04:59 yes, 05:00 no)");
+ok(tn("2026-12-04T16:10:00Z") === "22,23,24,25,28", "17:10: what started at most 30 min ago until 05:00 (after-midnight ones last)");
+ok(tn("2026-12-04T18:10:00Z") === "23,24,25,28", "19:10: the 18:00 one started 70 min ago: gone");
+ok(tn("2026-12-05T00:30:00Z") === "25,28" && tn("2026-12-05T01:10:00Z") === "28",
+   "01:30 the next morning: still the same night; 02:10: the 01:00 one is gone");
+
+// in-app browsers and handing the saves over to the phone's browser
+ok(L.inAppName("Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) ... Instagram 400.0.0.21.83 (iPhone16,2; iOS 26_1)") === "Instagram"
+   && L.inAppName("Mozilla/5.0 (Linux; Android 16; wv) ... [FB_IAB/FB4A;FBAV/500.0.0.1;]") === "Facebook"
+   && L.inAppName("... musical_ly_42.1.0 ...") === "TikTok" && L.inAppName("... trill_42 ...") === "TikTok"
+   && L.inAppName("Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile Safari/604.1") === "",
+   "in-app browser: Instagram, Facebook (FBAN/FBAV/FB_IAB), TikTok (musical_ly/trill_); Safari: none");
+const dev = "1b4e28ba-2fa1-4d2b-883f-0016d3cca427", k1 = L.savedKey(sa), k2 = L.savedKey(sc);
+const link = L.encodeAdopt(dev, [k1, k2]), back = L.decodeAdopt("#adopt=" + link);
+ok(/^[A-Za-z0-9_-]+$/.test(link) && back && back.device === dev && back.keys.join() === [k1, k2].join(),
+   "the address carries the saves and the device id (#adopt=..., URL-safe), and they come back intact");
+ok(L.decodeAdopt("#adopt=bm9wZQ") === null && L.decodeAdopt("#event-12") === null && L.decodeAdopt("") === null
+   && L.decodeAdopt("#adopt=" + L.encodeAdopt("not-a-uuid", [k1])) === null
+   && L.decodeAdopt("#adopt=" + L.encodeAdopt(dev, [k1, 42, "junk", "x".repeat(700)])).keys.join() === k1,
+   "a broken or tampered link is ignored; only well-formed event keys are taken");
+const fresh = fakeStorage(), moves1 = L.adopt(fresh, back);
+ok(moves1.length === 0 && fresh.getItem("lausanne-events:device") === dev && L.savedStore(fresh).has(sa) && L.savedStore(fresh).has(sc),
+   "a fresh browser takes over the saves and the device id (no count to move: nothing counted twice)");
+const mine = fakeStorage(), other = "9d8c7b6a-5f4e-4d3c-8b2a-112233445566";
+mine.setItem("lausanne-events:device", other);
+L.savedStore(mine).toggle(sa);                               // saved here too (counted under "other")
+L.savedStore(mine).toggle(sb);                               // only here
+const moves2 = L.adopt(mine, back);
+ok(JSON.stringify(moves2) === JSON.stringify([{ key: k1, on: false, device: other },
+                                              { key: L.savedKey(sb), on: false, device: other },
+                                              { key: L.savedKey(sb), on: true, device: dev }])
+   && mine.getItem("lausanne-events:device") === dev && ["sa", "sb", "sc"].every((_, i) => L.savedStore(mine).has([sa, sb, sc][i])),
+   "a browser with its own saves: all kept, its counts move to the adopted id (one counted twice is taken back)");
+ok(L.adopt(fakeStorage(() => true), back) === null, "storage blocked: nothing adopted");
 console.log(fails ? `\n${fails} FAILED` : "\nAll JS checks passed");
 process.exit(fails ? 1 : 0);

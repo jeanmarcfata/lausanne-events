@@ -152,11 +152,20 @@ the search).
   "Run workflow", or `python share.py --from 2026-12-01`): the 7 days from that day, and the cover shows them.
 - Drawn with Pillow and the Inter font (`fonts/`, SIL Open Font License: free to use and redistribute).
 
-### "Intéressé·e · Interested" counts
-Each card has a **☆ Intéressé·e · Interested** button: one tap saves the event on the phone (the "Saved" tab, as
-before) and adds one to its anonymous count. The count shows as "N intéressé·e·s" from `COUNT_THRESHOLD` on
-(`docs/config.js`: 1 for the friends test, put 5 at launch), and the 3 most-interested events of the coming
-week get "🔥 Populaire" (only at or above the threshold).
+### "Intéressé·e" counts
+Each card has a **☆** in its top-right corner ("Intéressé·e"): one tap saves the event on the phone (the "Saved"
+tab) and adds one to its anonymous count, shown next to the star ("★ 12") from `COUNT_THRESHOLD` on
+(`docs/config.js`: 1 for the friends test, put 5 at launch). The 3 most-interested events of the coming week get
+"🔥 Populaire" (only at or above the threshold). The tap answers at once (star pop, count, a small burst on save,
+a short vibration on Android, a "tick" on iPhone unless `IOS_HAPTIC_OVERLAY: false`), then the server corrects
+the count. The first save on a phone shows "★ Ajouté à tes events · Voir". Everything respects "reduce motion".
+- **Instagram / Facebook / TikTok in-app browsers** keep their saves apart from the phone's browser. After a save
+  there, a banner says so ("⋯ → Ouvrir dans le navigateur"; on Android also a button straight to Chrome). The
+  page's address carries the saves and the phone's random id (`#adopt=…`), so the phone's browser takes both
+  over: the saves stay, nothing is counted twice, and the address is cleaned at once.
+- **Ce soir:** from 17:00 (Lausanne), "Today" shows the evening: what started at most 30 min ago until 05:00.
+- **Test page** (unlisted): https://leplan-lausanne.pages.dev/share/haptics-test — does the phone tick or vibrate,
+  here and inside Instagram, and does "open in browser" keep the address? "Copier les résultats" at the bottom.
 - How: a Cloudflare Pages Function (`functions/api/[[route]].js`, deployed with the site on every push) and a
   free D1 database (tables in `migrations/`). `POST /api/interest`, `GET /api/counts` (cached ~60 s).
 - Anonymous: no accounts. The phone keeps a random id; the database only has a hash of it with the event (one

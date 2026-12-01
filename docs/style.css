@@ -309,18 +309,68 @@ main { min-height: 40vh; padding-bottom: 8px; }
   .avatar.initials { background: hsl(var(--h) 30% 25%); color: hsl(var(--h) 70% 84%); }
 }
 
-/* ☆ Intéressé·e · Interested: saves on this device and counts (anonymously); the count beside it */
-.ev-int { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: -6px; padding: 0 16px 12px; }
-.int {
-  min-height: 44px; padding: 0 14px;
-  border: 1px solid var(--line-strong); border-radius: 22px; background: var(--card);
-  font-size: 0.88rem; font-weight: 650; cursor: pointer;
+/* ☆ / ★ in the card's top-right corner, count beside it ("★ 12"). Out of the flow, with the count's room
+   kept, so nothing moves when counts arrive. 44 px tall to tap; the tap never opens the card. */
+.fav-wrap { position: absolute; top: 4px; right: 4px; z-index: 1; display: flex; }
+.fav {
+  display: flex; align-items: center; gap: 3px; height: 44px; min-width: 66px; padding: 0 8px 0 12px;
+  border: 0; border-radius: 22px; background: none; color: var(--muted);
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform .08s;
 }
-.int[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.int-n { color: var(--muted); font-size: 0.86rem; font-weight: 600; }
-.pop { padding: 1px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg);
-       font-size: 0.76rem; font-weight: 750; line-height: 1.5; white-space: nowrap; }
+.fav:active { transform: scale(.92); }
+.fav .star { position: relative; display: inline-block; font-size: 1.4rem; line-height: 1; }
+.fav[aria-pressed="true"] .star { color: var(--accent); }
+.fav-n { display: inline-block; min-width: 2.2ch; font-variant-numeric: tabular-nums; text-align: left; }
+.fav[aria-pressed="true"] .fav-n { color: var(--accent); }
+.ev-tags { padding-right: 58px; min-height: 26px; }       /* tags never run under the star */
+/* iPhone haptic: a label over the star with a 1 px invisible native switch (see app.js) */
+.haptic { position: absolute; inset: 0; border-radius: 22px; cursor: pointer; }
+.haptic input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+/* burst: 8 dots in warm tones around the star, on save only */
+.fav .spark {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%; pointer-events: none;
+}
+.spark.b0 { background: var(--accent); } .spark.b1 { background: #f59e0b; }
+.spark.b2 { background: #fb923c; } .spark.b3 { background: #facc15; }
+/* 🔥 Populaire: bottom-left corner, under the time (always empty there): no room taken, nothing moves */
+.ev { position: relative; }
+.pop {
+  position: absolute; left: 10px; bottom: 12px; z-index: 1;
+  padding: 0 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg);
+  font-size: 0.7rem; font-weight: 750; line-height: 1.6; white-space: nowrap;
+}
 .pop[hidden] { display: none; }
+
+/* toast (first save, link copied): slides up from the bottom, above the in-app banner if there is one */
+#toast {
+  position: fixed; left: 50%; z-index: 10; bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px;
+  border-radius: 14px; background: var(--fg); color: var(--bg); font-weight: 650;
+  transform: translate(-50%, 160%); opacity: 0; pointer-events: none;
+  transition: transform .28s cubic-bezier(.2,.8,.3,1), opacity .2s;
+}
+#toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+#toast button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px;
+                background: var(--accent); color: var(--accent-fg); font: inherit; cursor: pointer; }
+.has-in-app #toast { bottom: calc(var(--in-app-h, 0px) + 12px); }
+/* in-app browsers (Instagram, Facebook, TikTok): their saves stay apart from the phone's browser */
+.in-app {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+  padding: 12px 52px calc(12px + env(safe-area-inset-bottom)) 16px;
+  background: var(--card); border-top: 1px solid var(--line-strong); box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, .25);
+  font-size: 0.92rem;
+}
+.in-app p { margin: 0 0 4px; max-width: 688px; }
+.in-app .how { color: var(--muted); font-weight: 650; }
+.in-app .btn { margin-top: 6px; }
+.in-app .x { position: absolute; top: 4px; right: 4px; }
+.has-in-app { padding-bottom: var(--in-app-h, 0px); }
+
+/* Today / Week / Month: a short cross-fade (View Transitions) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 .ev-details { padding: 0 16px 16px; }
 .ev-details p { margin: 0 0 10px; }
 .facts { list-style: none; margin: 0 0 10px; padding: 0; color: var(--muted); font-size: 0.93rem; }
@@ -348,4 +398,6 @@ main { min-height: 40vh; padding-bottom: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  .fav:active { transform: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>if (/\.github\.io$/i.test(location.hostname)) location.replace("https://leplan-lausanne.pages.dev" + (location.pathname.replace(/^\/lausanne-events(?=\/|$)/, "") || "/") + location.search + location.hash);</script>
+<title>Le Plan · test vibrations</title>
+<!-- Unlisted test page (not linked from the site): does the phone tick / vibrate, here and inside Instagram?
+     Open it from an Instagram DM, try each test, tap "Oui" or "Non", then "Copier les résultats". -->
+<style>
+  :root { color-scheme: light dark; --bg: #f7f4ef; --card: #fff; --fg: #1c1915; --muted: #6a6157; --line: #d3c9bb; --accent: #c2410c; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #14110e; --card: #201c18; --fg: #f4efe8; --muted: #ada397; --line: #4a4139; --accent: #ff8a57; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1 { margin: 8px 0 4px; font-size: 1.4rem; }
+  .sub, .note { color: var(--muted); }
+  .note { font-size: .9rem; }
+  section { margin: 14px 0; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  h2 { margin: 0 0 6px; font-size: 1.05rem; }
+  button, .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--fg); font: inherit; font-weight: 650;
+    text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .big { width: 100%; min-height: 56px; background: var(--accent); border-color: var(--accent); color: #fff; }
+  .wrap { position: relative; display: block; }
+  .wrap label { position: absolute; inset: 0; border-radius: 12px; cursor: pointer; }
+  .wrap input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+  .felt { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .felt button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .out { margin: 8px 0 0; font-size: .9rem; color: var(--muted); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; font-size: .88rem; }
+  dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 140px; margin-top: 8px; padding: 10px; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--card); color: inherit; font: 13px/1.4 ui-monospace, monospace; }
+  .ok { color: #16a34a; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+<h1>Test vibrations · Le Plan</h1>
+<p class="sub">Essaie chaque test, puis réponds « Oui » ou « Non ». À la fin : « Copier les résultats » et envoie-les.</p>
+
+<section>
+  <h2>Ce navigateur</h2>
+  <dl id="env"></dl>
+</section>
+
+<section id="t-vibrate">
+  <h2>1 · Vibration (Android)</h2>
+  <button type="button" class="big" id="vibrate">Toucher ici</button>
+  <p class="out" id="vibrate-out"></p>
+  <div class="felt" data-test="vibrate">Senti ? <button type="button" data-v="oui">Oui</button><button type="button" data-v="non">Non</button></div>
+</section>
+
+<section id="t-overlay">
+  <h2>2 · Petit « tic » (iPhone, comme sur le site)</h2>
+  <span class="wrap"><button type="button" class="big" tabindex="-1">Toucher ici</button>
+    <label aria-label="Toucher ici"><input type="checkbox" switch tabindex="-1" id="overlay-switch"></label></span>
+  <p class="out" id="overlay-out"></p>
+  <div class="felt" data-test="overlay">Senti ? <button type="button" data-v="oui">Oui</button><button type="button" data-v="non">Non</button></div>
+</section>
+
+<section id="t-switch">
+  <h2>3 · Interrupteur visible (iPhone)</h2>
+  <label style="display:flex;gap:12px;align-items:center;min-height:44px"><input type="checkbox" switch id="visible-switch" style="transform:scale(1.4)"> Bascule-moi</label>
+  <div class="felt" data-test="switch">Senti ? <button type="button" data-v="oui">Oui</button><button type="button" data-v="non">Non</button></div>
+</section>
+
+<section id="t-scripted">
+  <h2>4 · Ancienne méthode, par script (iOS 17.4 à 26.4)</h2>
+  <button type="button" class="big" id="scripted">Toucher ici</button>
+  <span style="position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden"><label id="scripted-label"><input type="checkbox" switch tabindex="-1"></label></span>
+  <div class="felt" data-test="scripted">Senti ? <button type="button" data-v="oui">Oui</button><button type="button" data-v="non">Non</button></div>
+</section>
+
+<section id="t-open">
+  <h2>5 · Ouvrir dans le navigateur (depuis Instagram)</h2>
+  <p class="note" id="marker-out">Touche « Préparer », puis dans Instagram : ⋯ (iPhone) ou ⋮ (Android) → Ouvrir dans le navigateur.
+    La page doit alors afficher « marqueur reçu ».</p>
+  <button type="button" id="marker">Préparer</button>
+  <a class="btn" id="chrome" href="#" hidden>Android : ouvrir dans Chrome</a>
+  <div class="felt" data-test="open">Arrivé avec le marqueur ? <button type="button" data-v="oui">Oui</button><button type="button" data-v="non">Non</button></div>
+</section>
+
+<section>
+  <h2>Résultats</h2>
+  <button type="button" class="big" id="copy">Copier les résultats</button>
+  <textarea id="report" readonly></textarea>
+</section>
+</main>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id), ua = navigator.userAgent;
+  const inApp = /Instagram/.test(ua) ? "Instagram" : /FBAN|FBAV|FB_IAB/.test(ua) ? "Facebook" : /musical_ly|trill_/.test(ua) ? "TikTok" : "non";
+  const ios = (/OS (\d+)[_.](\d+)/.exec(ua) || []).slice(1, 3).join(".");
+  const results = {};
+  const env = {
+    "navigateur in-app": inApp,
+    "iOS": /iPhone|iPad|iPod/.test(ua) ? ios || "?" : "non",
+    "Android": (/Android (\d+)/.exec(ua) || [, "non"])[1],
+    "navigator.vibrate": typeof navigator.vibrate === "function" ? "oui" : "non",
+    "attribut switch": "switch" in document.createElement("input") ? "oui" : "?",
+    "partage natif": navigator.share ? "oui" : "non",
+    "transitions de vue": document.startViewTransition ? "oui" : "non",
+    "moins d'animations": matchMedia("(prefers-reduced-motion: reduce)").matches ? "oui" : "non",
+    "user agent": ua,
+  };
+  $("env").innerHTML = Object.entries(env).map(([k, v]) => `<dt>${k}</dt><dd>${String(v).replace(/</g, "&lt;")}</dd>`).join("");
+
+  $("vibrate").onclick = () => {
+    let r = "pas disponible";
+    if (typeof navigator.vibrate === "function") { try { r = "renvoie " + navigator.vibrate(12); } catch (e) { r = "erreur " + e.name; } }
+    $("vibrate-out").textContent = "navigator.vibrate(12) : " + r;
+    results.vibrate_call = r;
+  };
+  let taps = 0;
+  $("overlay-switch").addEventListener("change", () => { taps++; $("overlay-out").textContent = `interrupteur basculé ${taps} fois`; results.overlay_toggles = taps; });
+  $("scripted").onclick = () => { $("scripted-label").click(); results.scripted_clicks = (results.scripted_clicks || 0) + 1; };
+
+  // 5: a marker in the address, to see whether "Open in browser" takes the address along (incl. #...)
+  const m = /^#marker=([a-z0-9]+)$/.exec(location.hash);
+  if (m) {
+    $("marker-out").innerHTML = `<span class="ok">✓ marqueur reçu (${m[1]})</span> — ouvert dans : ${inApp === "non" ? "le navigateur" : inApp}`;
+    results.marker_received = m[1] + " in " + (inApp === "non" ? "browser" : inApp);
+  }
+  $("marker").onclick = () => {
+    const code = Math.random().toString(36).slice(2, 8);
+    history.replaceState(null, "", location.pathname + "#marker=" + code);
+    $("marker-out").textContent = `Marqueur ${code} prêt. Maintenant : ${/Android/.test(ua) ? "⋮" : "⋯"} → Ouvrir dans le navigateur.`;
+    results.marker_set = code;
+    if (/Android/.test(ua)) {
+      const target = location.host + location.pathname + "#marker=" + code;
+      $("chrome").href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent("https://" + target)};end`;
+      $("chrome").hidden = false;
+    }
+  };
+
+  document.querySelectorAll(".felt").forEach(box => box.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-v]");
+    if (!b) return;
+    box.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    results[box.dataset.test] = b.dataset.v;
+    report();
+  }));
+  function report() {
+    $("report").value = JSON.stringify({ env, results, at: new Date().toISOString() }, null, 1);
+  }
+  $("copy").onclick = async () => {
+    report();
+    try { await navigator.clipboard.writeText($("report").value); $("copy").textContent = "Copié ✓"; }
+    catch (_) { $("report").select(); document.execCommand("copy"); $("copy").textContent = "Copié ✓ (sélectionné)"; }
+  };
+  report();
+})();
+</script>
+</body>
+</html>

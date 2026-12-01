@@ -3,11 +3,12 @@
   "use strict";
 
   const SITE = Object.assign({ name: "Le Plan · EPFL & UNIL", instagram: "", reportUrl: "", goatcounter: "",
-                               COUNT_THRESHOLD: 5 }, (typeof window !== "undefined" && window.SITE) || {});
+                               COUNT_THRESHOLD: 5, IOS_HAPTIC_OVERLAY: true },
+                             (typeof window !== "undefined" && window.SITE) || {});
   const TZ = "Europe/Zurich";
   const VIEWS = { today: 1, week: 7 };              // the list views: how many days they show, starting today
   const ALL_VIEWS = ["today", "week", "month", "saved"];   // + the month grid and the saved events
-  const VIEW_WORDS = { today: "today", week: "this week", month: "this month" };
+  const VIEW_WORDS = { today: "today", week: "this week", month: "this month", tonight: "tonight" };
   // category -> [filter label, card label, emoji]
   const CATS = {
     party: ["Parties", "Party", "🎉"], concert: ["Concerts", "Concert", "🎵"], talk: ["Talks", "Talk", "🎤"],
@@ -21,11 +22,29 @@
 
   // ---------- dates (all as "YYYY-MM-DD" strings; "today" is today in Lausanne, whatever the phone's zone)
 
-  function zurichToday(now) {
+  function zurichToday(now) { return zurichClock(now).day; }
+  function zurichClock(now) {                        // -> { day: "YYYY-MM-DD", time: "HH:MM" } in Lausanne
     const p = {};
-    new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" })
+    new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+                                       hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
       .formatToParts(now || new Date()).forEach(x => { p[x.type] = x.value; });
-    return `${p.year}-${p.month}-${p.day}`;
+    return { day: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+  }
+
+  // ---------- "Ce soir": from 17:00 to 05:00 (Lausanne), Today shows the evening: what started at most 30 min
+  // ago, until 05:00 the next morning. After midnight it's still the same night ("01:30" -> "25:30").
+  const EVENING = "17:00", NIGHT_END = "05:00";
+  const late = t => String(Number(t.slice(0, 2)) + 24) + t.slice(2);
+  function isEvening(now) { const t = zurichClock(now).time; return t >= EVENING || t < NIGHT_END; }
+  function tonight(events, now) {
+    let { day, time } = zurichClock(now);
+    if (time < NIGHT_END) { day = addDays(day, -1); time = late(time); }
+    const [h, m] = time.split(":").map(Number), ago = Math.max(0, h * 60 + m - 30);
+    const from = `${String(Math.floor(ago / 60)).padStart(2, "0")}:${String(ago % 60).padStart(2, "0")}`;
+    const next = addDays(day, 1);
+    const at = e => (e.date === day ? e.start_time : e.date === next && e.start_time < NIGHT_END ? late(e.start_time) : null);
+    return events.filter(e => e.start_time && at(e) && at(e) >= from)
+      .sort((a, b) => at(a).localeCompare(at(b)) || a.title.localeCompare(b.title));
   }
   function utc(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); }
   function addDays(iso, n) { const d = utc(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
@@ -131,6 +150,8 @@
     return {
       get ok() { return ok; },
       has: e => keys.has(savedKey(e)),
+      list: () => [...keys],
+      add(list) { const n = keys.size; list.forEach(k => keys.add(k)); if (keys.size !== n && !write()) ok = false; },
       reload() { if (ok) ok = read(); },                       // another tab changed it
       toggle(e) {                                               // -> saved now?
         const k = savedKey(e), on = !keys.has(k);
@@ -153,11 +174,9 @@
     };
   }
 
-  // ---------- "Intéressé·e · Interested": the ☆ button saves on this device AND counts, anonymously
-  // (functions/api/, Cloudflare D1). Counts are shown from COUNT_THRESHOLD on (config.js).
-  function countText(n, threshold) {
-    return n >= Math.max(1, threshold) ? `${n} intéressé·e${n > 1 ? "·s" : ""}` : "";
-  }
+  // ---------- "Intéressé·e": the ☆ saves on this device AND counts, anonymously (functions/api/, Cloudflare
+  // D1). The count shows next to the star ("★ 12") from COUNT_THRESHOLD on (config.js).
+  function countLabel(n, threshold) { return n >= Math.max(1, threshold) ? String(n) : ""; }
   // "🔥 Populaire": the 3 events of the coming week (today + 6 days, as in the week view) with the most
   // interest, if at or above the threshold. Equal counts: the sooner one first. -> Set of event keys
   function popularKeys(events, counts, today, threshold, top = 3) {
@@ -183,6 +202,47 @@
       if (!UUID.test(id || "")) { id = newUuid(c || crypto); storage.setItem(DEVICE_KEY, id); }
       return storage.getItem(DEVICE_KEY) === id ? id : null;
     } catch (_) { return null; }
+  }
+
+  // ---------- in-app browsers (Instagram, Facebook, TikTok) keep their own storage, apart from the phone's
+  // browser. The page's address carries the saves and the device id ("#adopt=..."), so "Open in browser"
+  // hands both over: the saves stay and nothing is counted twice.
+  function inAppName(ua) {
+    ua = String(ua || "");
+    return /Instagram/.test(ua) ? "Instagram" : /FBAN|FBAV|FB_IAB/.test(ua) ? "Facebook"
+      : /musical_ly|trill_/.test(ua) ? "TikTok" : "";
+  }
+  function encodeAdopt(device, keys) {
+    const bytes = new TextEncoder().encode(JSON.stringify({ d: device, s: keys }));
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeAdopt(hash) {                       // "#adopt=..." -> { device, keys } or null
+    const m = /^#adopt=([A-Za-z0-9_-]{10,20000})$/.exec(hash || "");
+    if (!m) return null;
+    try {
+      const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+      const v = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+      if (!v || !UUID.test(v.d || "") || !Array.isArray(v.s)) return null;
+      return { device: v.d.toLowerCase(), keys: v.s.filter(k => typeof k === "string" && k.length < 600 && keyDate(k)).slice(0, 300) };
+    } catch (_) { return null; }
+  }
+  // The phone's browser takes over the in-app browser's saves and device id. If it had another id with its own
+  // saves, those are moved to the new id: -> [{ key, on, device }] to send, in order (null: storage unusable).
+  function adopt(storage, incoming) {
+    let old = null;
+    try { old = storage.getItem(DEVICE_KEY); } catch (_) { /* blocked */ }
+    const store = savedStore(storage);
+    if (!store.ok) return null;
+    const moves = [], theirs = new Set(incoming.keys);
+    if (UUID.test(old || "") && old.toLowerCase() !== incoming.device) {
+      for (const k of store.list()) {
+        moves.push({ key: k, on: false, device: old });                        // take it back from the old id
+        if (!theirs.has(k)) moves.push({ key: k, on: true, device: incoming.device });
+      }
+    }
+    store.add(incoming.keys);
+    try { storage.setItem(DEVICE_KEY, incoming.device); } catch (_) { return null; }
+    return moves;
   }
 
   // The card shows the venue up to the first comma only when the rest looks like an address (has a digit):
@@ -316,7 +376,8 @@
   // Exposed for testing with Node (selftest_site.js); the page itself doesn't use it.
   const logic = { zurichToday, addDays, dayLabel, shownOn, isQuiet, groupEvents, monthGrid, monthOngoing, addMonths,
                   monthLabel, savedKey, savedStore, shortVenue, campusMatch, catOf, orgLabel, initials, avatarHue, avatar,
-                  summaryText, ago, icsText, icsCalendar, esc, safeUrl, norm, countText, popularKeys, deviceId, SITE };
+                  summaryText, ago, icsText, icsCalendar, esc, safeUrl, norm, countLabel, popularKeys, deviceId, SITE,
+                  zurichClock, isEvening, tonight, inAppName, encodeAdopt, decodeAdopt, adopt };
   if (typeof module !== "undefined" && module.exports) { module.exports = logic; return; }
 
   // ---------- the page
@@ -334,8 +395,16 @@
   const savedEvents = () => (saved.ok ? events.filter(e => saved.has(e) && shownOn(e, today)) : []);
   let counts = null, countsAt = 0;          // {event key: n} from /api/counts; null: not (yet) available, none shown
   const threshold = () => (Number.isFinite(+SITE.COUNT_THRESHOLD) ? Math.max(1, +SITE.COUNT_THRESHOLD) : 5);
-  const INT_LABEL = "Intéressé·e · Interested";
-  const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const smooth = () => (reduced() ? "auto" : "smooth");
+  const UA = navigator.userAgent, IN_APP = inAppName(UA), ANDROID = /Android/i.test(UA);
+  const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  // iPhone haptic: a label over the star with a hidden native switch in it; the user's own tap toggles the
+  // switch, which makes iOS (17.4+) tick. IOS_HAPTIC_OVERLAY: false in config.js turns it off.
+  const HAPTIC = IOS && SITE.IOS_HAPTIC_OVERLAY !== false
+    ? `<label class="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>` : "";
+  const TONIGHT = "tonight";
+  const KEYS = { hinted: "lausanne-events:hinted", inAppClosed: "lausanne-events:in-app-closed" };
 
   const filtersOn = () => state.free || state.campus.size > 0 || state.cats.size > 0 || state.q !== "";
 
@@ -349,6 +418,7 @@
 
   function dayHeading(d, later) {
     if (d === ONGOING) return `Ongoing <span class="sub">· ${later ? "started earlier, still running" : "running now"}</span>`;
+    if (d === TONIGHT) return `<span class="hot">Ce soir</span> <span class="sub">· tonight, until 05:00</span>`;
     const dt = utc(d), date = `<span class="sub">${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]}</span>`;
     if (d === today) return `<span class="hot">Today</span> ${date}`;
     if (d === addDays(today, 1)) return `Tomorrow ${date}`;
@@ -366,17 +436,20 @@
       : e.start_time ? `<div class="ev-time">${esc(e.start_time)}</div>`
       : `<div class="ev-time word">All day</div>`;
 
-    const tags = [`<span class="pop"${popular.has(savedKey(e)) ? "" : " hidden"}>🔥 Populaire</span>`,
-                  `<span class="cat">${emoji} ${catLabel}</span>`];
+    const tags = [`<span class="cat">${emoji} ${catLabel}</span>`];
     if (e.open_to === "students") tags.push(`<span class="tag">Students only</span>`);
     if (e.open_to === "members") tags.push(`<span class="tag">Members only</span>`);
     if (e.end_date && !ongoing) tags.push(`<span class="tag">until ${dayMonth(e.end_date)}</span>`);
     if (e.unconfirmed) {
       tags.push(`<span class="tag warn" title="${esc(e.unconfirmed_reason || "some details may be wrong")}">Unconfirmed</span>`);
     }
-    const n = countText((counts && counts[savedKey(e)]) || 0, threshold());
-    const interested = saved.ok ? `<div class="ev-int"><button type="button" class="int" data-act="save" ` +
-      `aria-pressed="${saved.has(e)}">${saved.has(e) ? "★" : "☆"} ${INT_LABEL}</button><span class="int-n">${n}</span></div>` : "";
+    // top-right corner: ☆ / ★ and the count; the 🔥 tab sits on the card's top edge. Both are positioned
+    // out of the flow, so nothing moves when the counts arrive.
+    const k = savedKey(e), on = saved.has(e);
+    const star = saved.ok ? `<span class="fav-wrap"><button type="button" class="fav" data-act="save" aria-pressed="${on}" ` +
+      `aria-label="Intéressé·e" title="Intéressé·e"><span class="star" aria-hidden="true">${on ? "★" : "☆"}</span>` +
+      `<span class="fav-n">${countLabel((counts && counts[k]) || 0, threshold())}</span></button>${HAPTIC}</span>` : "";
+    const pop = `<span class="pop"${popular.has(k) ? "" : " hidden"}>🔥 Populaire</span>`;
 
     const venue = shortVenue(e.venue);
     const where = [venue && `<span class="v">📍 ${esc(venue)}</span>`,
@@ -391,6 +464,7 @@
     const also = e.also_posted_by.length ? ` · also posted by ${e.also_posted_by.map(igLink).join(", ")}` : "";
 
     return `<article class="ev cat-${c}${quiet ? " quiet" : ""}${open ? " open" : ""}" id="event-${e.id}" data-id="${e.id}">
+  ${pop}${star}
   <div class="ev-main">
     ${time}
     <div class="ev-body">
@@ -400,7 +474,6 @@
       <p class="ev-org">${avatar(org)}<span>${esc(orgLabel(org))}</span></p>
     </div>
   </div>
-  ${interested}
   <div class="ev-details" id="d-${e.id}"${open ? "" : " hidden"}>
     ${e.summary ? `<p class="ev-summary">${esc(e.summary)}</p>` : ""}
     ${facts.length ? `<ul class="facts">${facts.join("")}</ul>` : ""}
@@ -461,7 +534,7 @@
     const head = `<div class="saved-head"><p class="saved-note">Saved on this device (and counted anonymously).</p>` +
       (evs.length ? `<button type="button" class="btn primary" data-act="ics-all">Add all to my calendar</button>` : "") + `</div>`;
     return head + (evs.length ? groupsHtml(groupEvents(evs, today, 36500, () => true))
-      : `<p class="state">Nothing saved yet. Tap ☆ ${INT_LABEL} on an event to keep it here.</p>`);
+      : `<p class="state">Nothing saved yet. Tap ☆ on an event to keep it here.</p>`);
   }
 
   function updateSavedTab() {
@@ -487,15 +560,22 @@
       $("summary").textContent = n ? `${n} saved event${n === 1 ? "" : "s"}` : "No saved events";
       list.innerHTML = savedView();
     } else {
-      let html, shown, monthName;
+      let html, shown, monthName, evening = false;
       if (state.view === "month") {
         [html, shown, monthName] = monthView();
       } else {
-        const groups = groupEvents(events, today, VIEWS[state.view], keep, state.pin);
+        // Today after 17:00: "Ce soir" (unless a shared link points at an earlier event of the day)
+        const night = state.view === "today" && isEvening() ? tonight(events).filter(e => keep(e) || e.id === state.pin) : null;
+        evening = !!night && (!state.pin || night.some(e => e.id === state.pin));
+        const groups = evening ? (night.length ? [[TONIGHT, night]] : [])
+          : groupEvents(events, today, VIEWS[state.view], keep, state.pin);
         shown = groups.flatMap(g => g[1]);
-        html = groups.length ? groupsHtml(groups) : `<p class="state">Nothing here yet — try another filter.</p>`;
+        html = groups.length ? groupsHtml(groups) : evening
+          ? `<p class="state">Nothing more tonight. <button type="button" class="clear" data-goto="week">See this week</button></p>`
+          : `<p class="state">Nothing here yet — try another filter.</p>`;
       }
-      $("summary").textContent = summaryText(shown.length, shown.filter(e => e.is_free === true).length, state.view, monthName);
+      $("summary").textContent = summaryText(shown.length, shown.filter(e => e.is_free === true).length,
+                                             evening ? TONIGHT : state.view, monthName);
       list.innerHTML = html;
     }
 
@@ -553,7 +633,20 @@
       url.searchParams.set("view", state.view);
       url.hash = "";
       history.replaceState(null, "", url);
+      syncAdoptHash();                                    // in-app browsers: keep the saves in the address
     }
+  }
+
+  // Today / This week / Month / Saved, with a short cross-fade where the browser has View Transitions.
+  function switchView(v) {
+    const go = () => {
+      setView(v, true);
+      render();
+      const top = document.querySelector(".top").offsetHeight;   // where the bar sits before it sticks
+      if (window.scrollY > top) window.scrollTo({ top });
+    };
+    if (document.startViewTransition && !reduced()) document.startViewTransition(go);
+    else go();
   }
 
   function downloadIcs(evs, name) {
@@ -567,21 +660,46 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  function say(btn, text) {
-    const old = btn.textContent;
-    btn.textContent = text;
-    setTimeout(() => { btn.textContent = old; }, 2000);
+  // A short message at the bottom (one at a time), with an optional button. role=status: read out politely.
+  function toast(text, actionLabel, onAction, ms = 3500) {
+    let box = $("toast");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "toast";
+      box.setAttribute("role", "status");
+      document.body.appendChild(box);
+    }
+    box.innerHTML = `<span></span>${actionLabel ? `<button type="button">${esc(actionLabel)}</button>` : ""}`;
+    box.firstChild.textContent = text;
+    const hide = () => box.classList.remove("show");
+    if (actionLabel) box.querySelector("button").onclick = () => { hide(); onAction(); };
+    box.classList.add("show");
+    clearTimeout(box._t);
+    box._t = setTimeout(hide, ms);
   }
 
-  async function share(e, btn) {
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* older or in-app browsers */ }
+    const t = document.createElement("textarea");
+    t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(t);
+    t.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) { /* not allowed */ }
+    t.remove();
+    return ok;
+  }
+
+  // The phone's share sheet when there is one (not in Android in-app browsers), else copy the link.
+  async function share(e) {
     const url = `${location.origin}${location.pathname}#event-${e.id}`;
     const text = [e.title, shortLabel(e.date) + (e.start_time ? ` ${e.start_time}` : ""), e.venue].filter(Boolean).join(" · ");
     if (navigator.share) {
-      try { await navigator.share({ title: e.title, text, url }); } catch (_) { /* closed by the user */ }
-      return;
+      try { await navigator.share({ title: e.title, text, url }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; }       // closed by the user; else copy instead
     }
-    try { await navigator.clipboard.writeText(url); say(btn, "Link copied"); }
-    catch (_) { window.prompt("Copy this link:", url); }
+    if (await copyText(url)) toast("Lien copié · Link copied");
+    else window.prompt("Copy this link:", url);
   }
 
   // Open an event's card and bring it into view.
@@ -629,14 +747,93 @@
   }
 
   // Counts and "🔥 Populaire" on the cards already shown (no re-render: scroll and open cards stay as they are).
-  function paintCounts() {
+  // roll: the key whose number rolls up or down (the one just tapped).
+  function paintCounts(roll) {
     popular = popularKeys(events, counts, today, threshold());
     list.querySelectorAll(".ev").forEach(art => {
-      const e = byId.get(Number(art.dataset.id)), n = art.querySelector(".int-n"), pop = art.querySelector(".pop");
+      const e = byId.get(Number(art.dataset.id)), n = art.querySelector(".fav-n"), pop = art.querySelector(".pop");
       if (!e) return;
-      if (n) n.textContent = countText((counts && counts[savedKey(e)]) || 0, threshold());
-      if (pop) pop.hidden = !popular.has(savedKey(e));
+      const k = savedKey(e), text = countLabel((counts && counts[k]) || 0, threshold());
+      if (n && n.textContent !== text) {
+        const up = Number(text || 0) > Number(n.textContent || 0);
+        n.textContent = text;
+        if (k === roll && text && !reduced()) {
+          n.animate([{ transform: `translateY(${up ? 70 : -70}%)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+                    { duration: 260, easing: "cubic-bezier(.2,.8,.3,1)" });
+        }
+      }
+      if (pop) pop.hidden = !popular.has(k);
     });
+  }
+
+  // ---------- the tap on ☆: everything on screen at once, the network after (it only corrects the count)
+  function popStar(btn, on) {
+    if (reduced()) return;                                // reduced motion: the colour change only
+    btn.querySelector(".star").animate(on
+      ? [{ transform: "scale(1)" }, { transform: "scale(1.35) rotate(-8deg)", offset: 0.3 },
+         { transform: "scale(.9) rotate(4deg)", offset: 0.55 }, { transform: "scale(1.06)", offset: 0.75 },
+         { transform: "scale(1)" }]
+      : [{ transform: "scale(1)" }, { transform: "scale(.85)", offset: 0.4 }, { transform: "scale(1)" }],
+      { duration: on ? 420 : 200, easing: "cubic-bezier(.2,.8,.3,1)" });
+  }
+  function burst(star) {                                  // 8 dots in the site's warm colours, on save only
+    if (reduced()) return;
+    for (let i = 0; i < 8; i++) {
+      const d = document.createElement("i");
+      d.className = `spark b${i % 4}`;
+      star.appendChild(d);
+      const a = (i / 8) * 2 * Math.PI + Math.random() * 0.35, r = 16 + Math.random() * 10;
+      d.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 },
+                 { transform: `translate(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px) scale(.3)`, opacity: 0 }],
+                { duration: 480, easing: "cubic-bezier(.15,.7,.3,1)" }).onfinish = () => d.remove();
+    }
+  }
+  function setStar(btn, on) {
+    btn.setAttribute("aria-pressed", on);
+    btn.querySelector(".star").textContent = on ? "★" : "☆";
+  }
+
+  // In an in-app browser the address carries the saves ("#adopt=..."), so "Open in browser" takes them along.
+  function syncAdoptHash() {
+    if (!IN_APP || !saved.ok) return;
+    const keys = saved.list(), device = deviceId(storage), url = new URL(location.href);
+    if (!keys.length && !/^#adopt=/.test(url.hash)) return;
+    url.hash = keys.length && device ? `adopt=${encodeAdopt(device, keys)}` : "";
+    history.replaceState(null, "", url);
+  }
+  function inAppBanner() {
+    if (!IN_APP || $("in-app") || !saved.list().length) return;
+    try { if (storage.getItem(KEYS.inAppClosed)) return; } catch (_) { return; }
+    const box = document.createElement("aside");
+    box.id = "in-app";
+    box.className = "in-app";
+    box.setAttribute("aria-label", "Ouvrir dans le navigateur");
+    box.innerHTML = `<p><strong>${IN_APP} garde tes events à part.</strong> Ouvre Le Plan dans ton navigateur pour les retrouver.</p>` +
+      `<p class="how">${ANDROID ? "⋮" : "⋯"} → Ouvrir dans le navigateur</p>` +
+      (ANDROID ? `<a class="btn primary" id="to-chrome" href="#">Ouvrir dans Chrome</a>` : "") +
+      `<button type="button" class="x" aria-label="Fermer">×</button>`;
+    document.body.appendChild(box);
+    document.body.style.setProperty("--in-app-h", `${box.offsetHeight}px`);
+    document.body.classList.add("has-in-app");
+    box.querySelector(".x").onclick = () => {
+      box.remove();
+      document.body.classList.remove("has-in-app");
+      try { storage.setItem(KEYS.inAppClosed, "1"); } catch (_) { /* fine */ }
+    };
+    const chrome = $("to-chrome");                         // Android: straight to Chrome, with the saves
+    if (chrome) chrome.onclick = () => {
+      syncAdoptHash();
+      const target = `${location.host}${location.pathname}${location.hash}`;
+      chrome.href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;` +
+        `S.browser_fallback_url=${encodeURIComponent(`https://${target}`)};end`;
+    };
+  }
+  function firstSaveToast() {
+    try {
+      if (storage.getItem(KEYS.hinted)) return;
+      storage.setItem(KEYS.hinted, "1");
+    } catch (_) { return; }
+    toast("★ Ajouté à tes events", "Voir", () => { setView("saved", true); render(); window.scrollTo({ top: 0 }); });
   }
   async function loadCounts() {
     try {
@@ -645,33 +842,44 @@
       if (data && data.counts && typeof data.counts === "object") { counts = data.counts; countsAt = Date.now(); paintCounts(); }
     } catch (_) { /* API down or not set up: saving works, counts just aren't shown */ }
   }
-  async function sendInterest(e, on) {
-    const device = storage && deviceId(storage);
-    if (!device) return;
+  async function postInterest(key, on, device) {         // -> the event's count, or null
     try {
       const r = await fetch("api/interest", { method: "POST", headers: { "content-type": "application/json" },
-                                              body: JSON.stringify({ event_key: savedKey(e), on, device }) });
+                                              body: JSON.stringify({ event_key: key, on, device }) });
       const data = r.ok ? await r.json() : null;
-      if (counts && data && Number.isInteger(data.count)) { counts[savedKey(e)] = data.count; paintCounts(); }
-    } catch (_) { /* offline: saved on this device anyway */ }
+      return data && Number.isInteger(data.count) ? data.count : null;
+    } catch (_) { return null; }                          // offline: saved on this device anyway
+  }
+  async function sendInterest(e, on) {
+    const device = storage && deviceId(storage), k = savedKey(e);
+    if (!device) return;
+    const n = await postInterest(k, on, device);
+    if (counts && n !== null && n !== counts[k]) { counts[k] = n; paintCounts(); }
   }
 
   function toggleSaved(e, btn) {
-    const on = saved.toggle(e);
-    if (saved.ok) sendInterest(e, on);
-    if (!saved.ok || state.view === "saved") { render(); return; }   // storage failed, or the card leaves the list
-    btn.setAttribute("aria-pressed", on);
-    btn.textContent = `${on ? "★" : "☆"} ${INT_LABEL}`;
+    const on = saved.toggle(e), k = savedKey(e);
+    if (!saved.ok) { render(); return; }                  // storage failed: no stars any more
+    const tapped = !navigator.userActivation || navigator.userActivation.isActive;   // a real tap (vibrate needs one)
+    if (on && tapped && typeof navigator.vibrate === "function") {   // Android: one short tick on save, none on undo
+      try { navigator.vibrate(12); } catch (_) { /* not allowed */ }
+    }
+    if (counts) counts[k] = Math.max(0, (counts[k] || 0) + (on ? 1 : -1));   // at once; the server corrects it
+    if (state.view === "saved") render();                 // the card leaves (or stays in) the list
+    else {
+      setStar(btn, on);
+      popStar(btn, on);
+      if (on) burst(btn.querySelector(".star"));
+      paintCounts(k);
+    }
     updateSavedTab();
+    sendInterest(e, on);
+    syncAdoptHash();
+    if (on) { firstSaveToast(); inAppBanner(); }
   }
 
   function wire() {
-    document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
-      setView(b.dataset.view, true);
-      render();
-      const top = document.querySelector(".top").offsetHeight;   // where the bar sits before it sticks
-      if (window.scrollY > top) window.scrollTo({ top });
-    }));
+    document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
     document.querySelectorAll("[data-chip]").forEach(b => b.addEventListener("click", () => {
       state.pin = null;
       const [kind, val] = b.dataset.chip.split(":");
@@ -717,17 +925,22 @@
       if (title) { state.day = byId.get(Number(title.dataset.open)).date; return showCard(Number(title.dataset.open)); }
       if (day) return pickDay(day.dataset.day);
       if (t.closest('[data-act="ics-all"]')) return downloadIcs(savedEvents(), "saved-events");
+      const go = t.closest("[data-goto]");
+      if (go) return switchView(go.dataset.goto);
       const art = t.closest(".ev");
       if (!art) return;
+      const e = byId.get(Number(art.dataset.id));
+      if (t.closest(".fav-wrap")) {                       // the star never opens the card
+        if (t.tagName === "INPUT") return;                // iPhone overlay: the label's own click on its switch
+        return toggleSaved(e, art.querySelector(".fav"));
+      }
       const act = t.closest("[data-act]");
       if (act) {
-        const e = byId.get(Number(art.dataset.id));
-        if (act.dataset.act === "save") toggleSaved(e, act);
-        else if (act.dataset.act === "ics") downloadIcs([e], e.title);
-        else share(e, act);
+        if (act.dataset.act === "ics") downloadIcs([e], e.title);
+        else share(e);
         return;
       }
-      if (t.closest("a") || t.closest(".ev-details") || t.closest(".ev-int")) return;
+      if (t.closest("a") || t.closest(".ev-details")) return;
       toggle(art);
     });
     list.addEventListener("error", ev => {               // a picture that won't load: the initials instead
@@ -772,10 +985,34 @@
     buildTypeMenu();
     render();
     openFromHash();
-    loadCounts();
+    await loadCounts();
+    if (IN_APP) { syncAdoptHash(); inAppBanner(); }
+    if (moving.length) {                                  // counts follow the adopted device id
+      for (const m of moving.splice(0)) await postInterest(m.key, m.on, m.device);
+      loadCounts();
+    }
+  }
+
+  // Arriving from an in-app browser ("#adopt=..."): take over its saves and device id, clean the address
+  // (before the visit counter can see it), and later move the counts so nothing is counted twice.
+  const moving = [];
+  function adoptFromLink() {
+    const incoming = decodeAdopt(location.hash);
+    if (!/^#adopt=/.test(location.hash)) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!incoming || !storage) return;
+    const moves = adopt(storage, incoming);
+    if (!moves) return;
+    saved.reload();
+    moving.push(...moves);
+    if (incoming.keys.length) {
+      setTimeout(() => toast(`★ ${incoming.keys.length} event${incoming.keys.length > 1 ? "s" : ""} retrouvé${incoming.keys.length > 1 ? "s" : ""}`,
+                             "Voir", () => switchView("saved")), 600);
+    }
   }
 
   function start() {
+    adoptFromLink();
     document.title = SITE.name;
     $("site-name").textContent = SITE.name;
     const links = [];

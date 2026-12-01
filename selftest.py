@@ -242,13 +242,21 @@ def main():
           "events.json has exactly the fields the website reads (BUILD_BRIEF data contract)")
     site_files = ["index.html", "style.css", "app.js", "config.js"]
     check(all((config.SITE_DIR / f).exists() for f in site_files), "website files present in docs/")
-    size = sum((config.SITE_DIR / f).stat().st_size for f in site_files)
-    check(size < 70_000, f"website stays small ({size / 1024:.0f} KB, limit 70)")
+    import gzip
+    raw = [(config.SITE_DIR / f).read_bytes() for f in site_files]
+    size = sum(len(gzip.compress(b, 9)) for b in raw)              # what a phone downloads (served compressed)
+    check(size < 32_000, f"website stays small ({size / 1024:.0f} KB compressed, {sum(map(len, raw)) / 1024:.0f} KB raw; "
+          "limit 32 KB compressed)")
     html = (config.SITE_DIR / "index.html").read_text(encoding="utf-8")
     cfg = (config.SITE_DIR / "config.js").read_text(encoding="utf-8")
     check(all(f in html for f in site_files[1:])
-          and all(f"{k}:" in cfg for k in ("name", "instagram", "reportUrl", "goatcounter", "COUNT_THRESHOLD")),
-          "index.html loads its files; config.js has its 5 settings")
+          and all(f"{k}:" in cfg for k in ("name", "instagram", "reportUrl", "goatcounter", "COUNT_THRESHOLD",
+                                           "IOS_HAPTIC_OVERLAY")),
+          "index.html loads its files; config.js has its 6 settings")
+    hap = (config.SITE_DIR / "share" / "haptics-test.html").read_text(encoding="utf-8")
+    check('name="robots" content="noindex"' in hap and share.REDIRECT in hap and 'type="checkbox" switch' in hap
+          and "navigator.vibrate" in hap and "#marker=" in hap and "intent://" in hap and "haptics-test" not in html,
+          "haptics test page (share/haptics-test.html): unlisted, noindex, vibrate + switch + 'open in browser' tests")
     check("Compteurs anonymes, aucune donnée personnelle · Anonymous counts, no personal data." in html,
           "footer: 'Compteurs anonymes, aucune donnée personnelle · Anonymous counts, no personal data.'")
     node = shutil.which("node")

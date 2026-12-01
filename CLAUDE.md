@@ -27,6 +27,11 @@ student associations and venues, and publishes them:
    `docs/app.js`. Stores no IPs (daily-salted HMAC for rate limits only) and no device ids (hash with the event
    key). No DB binding -> 503, and the site hides counts. Display threshold: `COUNT_THRESHOLD` in config.js.
    Tests: `selftest_functions.mjs` (D1 played by Node's built-in SQLite).
+   Front end (`docs/app.js`): corner ☆ + count, instant update then server correction, pop/burst/count roll
+   (Web Animations, transform/opacity only, off with prefers-reduced-motion), Android `navigator.vibrate(12)` on
+   save, iPhone label-over-switch overlay (`IOS_HAPTIC_OVERLAY`), first-save toast, "Ce soir" (Today after 17:00),
+   in-app browser banner + `#adopt=` hand-over (saves + device id), View Transitions on tab switches.
+   Test page: `docs/share/haptics-test.html` (unlisted).
 
 GitHub Actions (`.github/workflows/update.yml`) runs steps 1-3 every 3 days at 05:17 UTC (cron `17 5 */3 * *`)
 and commits `docs/events.json`. Scheduled runs skip Apify during `FETCH_PAUSE` (`eventsbot/config.py`) and when
