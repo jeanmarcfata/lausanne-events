@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 
 import requests
 
+import ci_guard
 import export
 import icons
 import logos
@@ -385,6 +386,51 @@ def main():
     texts = {f: (config.ROOT / f).read_text(encoding="utf-8") for f in (".github/workflows/update.yml", "README.md", "CLAUDE.md")}
     check(all("every 3 days" in t and "every 2 days" not in t and "*/2 " not in t for t in texts.values()),
           "comments, README and CLAUDE.md say every 3 days")
+
+    print("Safety net: a second schedule, at most one run a day (ci_guard.py)")
+    GH_DAY = "2026-12-04"
+    gh_runs = [{"id": 1, "run_number": 40, "created_at": "2026-12-03T09:50:00Z", "event": "schedule", "status": "completed"},
+               {"id": 2, "run_number": 41, "created_at": "2026-12-04T05:40:00Z", "event": "schedule", "status": "completed"},
+               {"id": 3, "run_number": 42, "created_at": "2026-12-04T09:52:00Z", "event": "schedule", "status": "in_progress"},
+               {"id": 4, "run_number": 43, "created_at": "2026-12-04T11:30:00Z", "event": "schedule", "status": "queued"}]
+    check(ci_guard.earlier_run_today(gh_runs, 3, 42, GH_DAY)["run_number"] == 41
+          and ci_guard.earlier_run_today(gh_runs, 2, 41, GH_DAY) is None
+          and ci_guard.earlier_run_today([gh_runs[0], gh_runs[2], gh_runs[3]], 3, 42, GH_DAY) is None,
+          "a run stops only if another one started earlier today (UTC); yesterday's and later ones don't count")
+    sent = []
+
+    def fake_github(answer):
+        def opener(req, timeout=None):
+            sent.append(req)
+            if isinstance(answer, Exception):
+                raise answer
+            return io.BytesIO(json.dumps({"total_count": len(answer), "workflow_runs": answer}).encode())
+        return opener
+
+    def guard_run(answer, run_id, number):
+        outf = tmp / f"gh_output_{len(sent)}"
+        env = {"GITHUB_REPOSITORY": "someone/lausanne-events", "GITHUB_TOKEN": "fake-gh-token",
+               "GITHUB_RUN_ID": str(run_id), "GITHUB_RUN_NUMBER": str(number), "GITHUB_OUTPUT": str(outf)}
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            skip = ci_guard.main(env, now=datetime(2026, 12, 4, 9, 52, tzinfo=timezone.utc), opener=fake_github(answer))
+        return skip, outf.read_text(encoding="utf-8"), buf.getvalue()
+
+    skip, out_file, said = guard_run(gh_runs, 3, 42)
+    req = sent[-1]
+    check(skip and out_file == "skip=true\n" and "#41" in said and "no Apify call, no commit" in said
+          and req.full_url.endswith("/repos/someone/lausanne-events/actions/workflows/update.yml/runs?created=%3E%3D2026-12-04&per_page=100")
+          and req.get_header("Authorization") == "Bearer fake-gh-token" and "fake-gh-token" not in said,
+          "the 09:47 run after a 05:17 run: asks the GitHub API (mocked), then skip=true (green, nothing done)")
+    skip, out_file, said = guard_run(gh_runs[:1], 2, 41)
+    check(not skip and out_file == "skip=false\n", "the day's first run goes on (skip=false)")
+    skip, out_file, said = guard_run(OSError("network down"), 3, 42)
+    check(not skip and out_file == "skip=false\n" and "::warning::" in said,
+          "GitHub API unreachable: the normal run goes on, with a warning (a possible second run beats a missed day)")
+    check('cron: "47 9 */3 * *"' in wf and "if: github.event_name == 'schedule'" in wf and "actions: read" in wf
+          and "python3 ci_guard.py" in wf and "GITHUB_TOKEN: ${{ github.token }}" in wf and "needs: guard" in wf
+          and "if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' }}" in wf,
+          "update.yml: second schedule 09:47 UTC; scheduled runs pass the guard first; manual runs always run")
 
     print("Weekly carousel (share.py)")
     from PIL import Image

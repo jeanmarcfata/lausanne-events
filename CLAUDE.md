@@ -31,6 +31,8 @@ student associations and venues, and publishes them:
 GitHub Actions (`.github/workflows/update.yml`) runs steps 1-3 every 3 days at 05:17 UTC (cron `17 5 */3 * *`)
 and commits `docs/events.json`. Scheduled runs skip Apify during `FETCH_PAUSE` (`eventsbot/config.py`) and when
 the Apify credit left is too low for the run (that run ends red); they still read stored posts and publish.
+Safety net: a second cron (`47 9 */3 * *`); a `guard` job (`ci_guard.py`, GITHUB_TOKEN with actions: read) makes
+every scheduled run stop (green) if another run already started earlier that UTC day. Manual runs skip the guard.
 
 Accounts: `accounts.txt` (handle + `# Name (Campus)` note). Settings: `.env` (see `.env.example`).
 

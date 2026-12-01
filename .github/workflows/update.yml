@@ -3,12 +3,16 @@
 # too low for the run (that one ends red, so GitHub emails you); they still read posts and update the site.
 # Manual run: GitHub -> Actions -> "Update events" -> "Run workflow", or `gh workflow run update.yml`.
 # Without Apify (only read the stored posts, export, digest): `gh workflow run update.yml -f fetch=false`.
+# Safety net: GitHub sometimes starts a scheduled run hours late or drops it, so there is a second schedule
+# (09:47 UTC, same days). Every scheduled run first checks (ci_guard.py) whether another run already started
+# earlier today (UTC); if so it stops at once: green, no Apify call, no commit.
 name: Update events
 
 on:
   schedule:
     - cron: "17 5 */3 * *"   # 05:17 UTC on days 1, 4, 7 ... 31 of each month = ~06:17 in Lausanne in winter
                              # (07:17 in summer). GitHub often starts scheduled runs a few hours late.
+    - cron: "47 9 */3 * *"   # safety net, same days: does nothing if a run already started today
   workflow_dispatch:
     inputs:
       fetch:
@@ -24,7 +28,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Scheduled runs only: has another "Update events" run already started earlier today (UTC)?
+  guard:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read          # to list this workflow's runs
+      contents: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: ci_guard.py
+          sparse-checkout-cone-mode: false
+      - id: check
+        run: python3 ci_guard.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # The run itself: manual runs always; scheduled runs unless the guard found an earlier run today
+  # (a skipped job leaves the run green).
   update:
+    needs: guard
+    if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

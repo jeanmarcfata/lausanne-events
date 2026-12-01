@@ -113,7 +113,10 @@ events, missing venues...) and send that to Claude. Most fixes are one rule in t
 | After changing the AI rules | `python run.py --no-fetch --redo` | re-reads all stored posts with the new rules (no Apify cost) |
 
 Each run only fetches posts newer than the previous run, so you never pay twice for the same post.
-Missing a few days is fine: the next run catches up.
+Missing a few days is fine: the next run catches up. GitHub sometimes starts a scheduled run hours late or
+drops it, so there is a safety net: a second schedule at 09:47 UTC on the same days. Each scheduled run first
+checks (`ci_guard.py`, GitHub API) whether another run already started that day; if so it stops at once
+(green, no Apify call, no commit).
 
 **Using your sheet instead of `accounts.txt`:** download the Sheet as CSV and run
 `python run.py --accounts path/to/the-file.csv` (it reads the "Instagram" column).
