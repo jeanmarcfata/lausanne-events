@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-29T21:38:50+00:00",
+ "generated_at": "2026-12-01T14:30:35+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -25,125 +25,6 @@
    "post_url": "https://www.instagram.com/p/DgNTKkxiCPq/",
    "unconfirmed": false,
    "unconfirmed_reason": null
-  },
-  {
-   "id": 67,
-   "title": "Autumn Hike: Sentier du Lac de la Gruyère",
-   "date": "2026-11-28",
-   "start_time": "08:30",
-   "end_date": null,
-   "venue": "Sentier du Lac de la Gruyère (Meeting at Lausanne Gare)",
-   "price": null,
-   "is_free": null,
-   "open_to": "everyone",
-   "category": "sport",
-   "summary": "Easy hike at Sentier du Lac de la Gruyère organized by ADA's UNIL",
-   "organizer": {
-    "handle": "adas_unil",
-    "name": "ADAS",
-    "campus": "UNIL",
-    "instagram": "https://www.instagram.com/adas_unil/",
-    "logo": "logos/adas_unil.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/Df1zpehORpd/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 60,
-   "title": "Squad Game",
-   "date": "2026-11-28",
-   "start_time": "12:30",
-   "end_date": null,
-   "venue": "Polydome",
-   "price": null,
-   "is_free": null,
-   "open_to": "unknown",
-   "category": "games",
-   "summary": "Squid Game themed tabletop/mini-games event organized by JDR-Poly and Ludopoly.",
-   "organizer": {
-    "handle": "jdr_poly_officiel",
-    "name": "JDRPoly",
-    "campus": "EPFL",
-    "instagram": "https://www.instagram.com/jdr_poly_officiel/",
-    "logo": "logos/jdr_poly_officiel.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DfzaPSGMTD3/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 83,
-   "title": "Chocopoly x Questions pour un Mérant",
-   "date": "2026-11-28",
-   "start_time": "16:00",
-   "end_date": null,
-   "venue": "Hall CE",
-   "price": null,
-   "is_free": null,
-   "open_to": "unknown",
-   "category": "games",
-   "summary": "Quiz event organized by Chocopoly and QPUM",
-   "organizer": {
-    "handle": "chocopoly_epfl",
-    "name": "ChocoPoly",
-    "campus": "EPFL",
-    "instagram": "https://www.instagram.com/chocopoly_epfl/",
-    "logo": "logos/chocopoly_epfl.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgIebMFxHGq/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 80,
-   "title": "Chow-Chow VS Grizzli",
-   "date": "2026-11-28",
-   "start_time": "21:00",
-   "end_date": null,
-   "venue": "Bar Satellite - EPFL",
-   "price": "Free",
-   "is_free": true,
-   "open_to": "everyone",
-   "category": "culture",
-   "summary": "Improv match between Chow-Chow and Grizzli",
-   "organizer": {
-    "handle": "pip_impro",
-    "name": "pip_impro",
-    "campus": "",
-    "instagram": "https://www.instagram.com/pip_impro/"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgIUZrFxnXl/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 2,
-   "title": "Ice Skating",
-   "date": "2026-11-28",
-   "start_time": null,
-   "end_date": null,
-   "venue": null,
-   "price": null,
-   "is_free": null,
-   "open_to": "unknown",
-   "category": "sport",
-   "summary": "Ice Skating event",
-   "organizer": {
-    "handle": "esn_epfl_unil",
-    "name": "ESN EPFL",
-    "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/esn_epfl_unil/",
-    "logo": "logos/esn_epfl_unil.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgCfmONsDAF/",
-   "unconfirmed": true,
-   "unconfirmed_reason": "no venue"
   },
   {
    "id": 87,
@@ -242,6 +123,30 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 94,
+   "title": "Chalets de l'Avent - Soirée d'ouverture",
+   "date": "2026-11-30",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Opening night of the Advent Chalets by Agepoly",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 35,
    "title": "Online Info Session: Doing an internship with IAESTE",
    "date": "2026-12-01",
@@ -308,7 +213,15 @@
     "instagram": "https://www.instagram.com/polyjapan/",
     "logo": "logos/polyjapan.jpg"
    },
-   "also_posted_by": [],
+   "also_posted_by": [
+    {
+     "handle": "agepoly",
+     "name": "AGEPoly",
+     "campus": "EPFL",
+     "instagram": "https://www.instagram.com/agepoly/",
+     "logo": "logos/agepoly.jpg"
+    }
+   ],
    "post_url": "https://www.instagram.com/p/DgTLN97Aize/",
    "unconfirmed": false,
    "unconfirmed_reason": null
@@ -362,6 +275,30 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 125,
+   "title": "Astro Photo: Introduction & Démonstration",
+   "date": "2026-12-01",
+   "start_time": "19:15",
+   "end_date": null,
+   "venue": "EPFL CE15",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "workshop",
+   "summary": "Astrophotography introductory workshop and photo editing demonstration",
+   "organizer": {
+    "handle": "clubphotoepflunil",
+    "name": "Club Photo EPFL-UNIL",
+    "campus": "EPFL + UNIL",
+    "instagram": "https://www.instagram.com/clubphotoepflunil/",
+    "logo": "logos/clubphotoepflunil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgYcS1XiI1D/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 84,
    "title": "Dead Man",
    "date": "2026-12-01",
@@ -375,14 +312,39 @@
    "summary": "Screening of Jim Jarmusch's film Dead Man (1995)",
    "organizer": {
     "handle": "unilgrc",
-    "name": "unilgrc",
+    "name": "Groupe Regards Critiques",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/unilgrc/"
+    "instagram": "https://www.instagram.com/unilgrc/",
+    "logo": "logos/unilgrc.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgNXHtJo0mf/",
    "unconfirmed": false,
    "unconfirmed_reason": null
+  },
+  {
+   "id": 115,
+   "title": "Journée en rouge",
+   "date": "2026-12-01",
+   "start_time": null,
+   "end_date": null,
+   "venue": null,
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Wear red to raise awareness for World AIDS Day.",
+   "organizer": {
+    "handle": "metislausanne",
+    "name": "Metis",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/metislausanne/",
+    "logo": "logos/metislausanne.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXhLgMNADv/",
+   "unconfirmed": true,
+   "unconfirmed_reason": "no venue"
   },
   {
    "id": 57,
@@ -427,8 +389,40 @@
     "instagram": "https://www.instagram.com/hola_epfl_unil/",
     "logo": "logos/hola_epfl_unil.jpg"
    },
-   "also_posted_by": [],
+   "also_posted_by": [
+    {
+     "handle": "agepoly",
+     "name": "AGEPoly",
+     "campus": "EPFL",
+     "instagram": "https://www.instagram.com/agepoly/",
+     "logo": "logos/agepoly.jpg"
+    }
+   ],
    "post_url": "https://www.instagram.com/p/DgSG60CCBO-/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 93,
+   "title": "HOLA Social Gathering",
+   "date": "2026-12-02",
+   "start_time": "18:00",
+   "end_date": null,
+   "venue": "Chalet",
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "social",
+   "summary": "Social gathering and hangout by HOLA EPFL-UNIL",
+   "organizer": {
+    "handle": "hola_epfl_unil",
+    "name": "HOLA",
+    "campus": "EPFL + UNIL",
+    "instagram": "https://www.instagram.com/hola_epfl_unil/",
+    "logo": "logos/hola_epfl_unil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW0XGGRt49/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -601,6 +595,54 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 108,
+   "title": "Open Match d'improvisation",
+   "date": "2026-12-02",
+   "start_time": "19:15",
+   "end_date": null,
+   "venue": "EPFL - CM 14",
+   "price": "Au chapeau",
+   "is_free": false,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Improvisation match with PIP and guest Virginie Bertoncini da Silva",
+   "organizer": {
+    "handle": "pip_impro",
+    "name": "PIP",
+    "campus": "EPFL + UNIL",
+    "instagram": "https://www.instagram.com/pip_impro/",
+    "logo": "logos/pip_impro.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW-uDxxaB4/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 118,
+   "title": "Lausanne Treasure Hunt",
+   "date": "2026-12-02",
+   "start_time": "19:27",
+   "end_date": null,
+   "venue": "CM 0118",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "games",
+   "summary": "Treasure hunt event in Lausanne to qualify for Challenge 2027",
+   "organizer": {
+    "handle": "challenge_epflethz",
+    "name": "Challenge",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/challenge_epflethz/",
+    "logo": "logos/challenge_epflethz.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXpCDKyuqu/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 41,
    "title": "Jamsat Musical: TEK_ONE + Jam",
    "date": "2026-12-02",
@@ -662,9 +704,10 @@
    "summary": "Conference by Cédric Durand on ecological planning and capitalism transformation.",
    "organizer": {
     "handle": "transition_ecologique_unil",
-    "name": "transition_ecologique_unil",
+    "name": "UNIL en transition",
     "campus": "UNIL",
-    "instagram": "https://www.instagram.com/transition_ecologique_unil/"
+    "instagram": "https://www.instagram.com/transition_ecologique_unil/",
+    "logo": "logos/transition_ecologique_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgMyJbxxKsJ/",
@@ -692,6 +735,30 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DfzaW40M-7O/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 114,
+   "title": "CVA Research Symposium 2026",
+   "date": "2026-12-03",
+   "start_time": "18:30",
+   "end_date": null,
+   "venue": "La Station, EPFL",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "talk",
+   "summary": "Symposium on on-chain finance and financial infrastructure",
+   "organizer": {
+    "handle": "bsaepfl",
+    "name": "BSA",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/bsaepfl/",
+    "logo": "logos/bsaepfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXdUGgjK5t/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -757,12 +824,37 @@
    "summary": "Classical concert featuring Jonas Daverio on piano and Ensemble Dyade with clarinet.",
    "organizer": {
     "handle": "concours_chopin_epfl_unil",
-    "name": "concours_chopin_epfl_unil",
+    "name": "Concours Chopin EPFL-UNIL",
     "campus": "EPFL + UNIL",
-    "instagram": "https://www.instagram.com/concours_chopin_epfl_unil/"
+    "instagram": "https://www.instagram.com/concours_chopin_epfl_unil/",
+    "logo": "logos/concours_chopin_epfl_unil.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df0StjoCG8W/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 95,
+   "title": "Chalets de l'Avent - Eagle & Pese",
+   "date": "2026-12-03",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities by Eagle and Pese",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -839,6 +931,30 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 96,
+   "title": "Chalets de l'Avent - Gnugen & Polyquity",
+   "date": "2026-12-04",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities by Gnugen and Polyquity",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 28,
    "title": "Modèle animal, 200 ans de photographie",
    "date": "2026-12-04",
@@ -911,6 +1027,30 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 109,
+   "title": "De la scène au podcast",
+   "date": "2026-12-06",
+   "start_time": "17:00",
+   "end_date": null,
+   "venue": "La Grange",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Listening session and discussion of the podcast adaptation of Emeric Cheseaux's show 'La Révérence'",
+   "organizer": {
+    "handle": "grange_unil",
+    "name": "Grange de Dorigny",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/grange_unil/",
+    "logo": "logos/grange_unil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXLQMWiIX-/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 90,
    "title": "Marché de Noël à Zelig",
    "date": "2026-12-07",
@@ -958,6 +1098,30 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 116,
+   "title": "Projection: Fargo",
+   "date": "2026-12-07",
+   "start_time": "19:00",
+   "end_date": null,
+   "venue": "Le Nucleo (Vortex)",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Screening of the movie Fargo by the Coen brothers, preceded by an apéritif at 18h30.",
+   "organizer": {
+    "handle": "culture_unil",
+    "name": "Culture UNIL",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/culture_unil/",
+    "logo": "logos/culture_unil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXiyS7MYmh/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 31,
    "title": "Pub Quiz",
    "date": "2026-12-07",
@@ -982,6 +1146,54 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 97,
+   "title": "Chalets de l'Avent - Designing Life with AI, Æther & Sailow Tech",
+   "date": "2026-12-07",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 98,
+   "title": "Chalets de l'Avent - Xplore, Rocket Team, Tunes & Adec",
+   "date": "2026-12-07",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets evening activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 24,
    "title": "Don de sang",
    "date": "2026-12-08",
@@ -1002,6 +1214,30 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIg46qCiht/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 127,
+   "title": "Pour l’écoute: Rock&Swing avec epfl_musical",
+   "date": "2026-12-08",
+   "start_time": "18:00",
+   "end_date": null,
+   "venue": "Le Nucleo (Vortex)",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "concert",
+   "summary": "Live Rock & Swing music event with EPFL Musical",
+   "organizer": {
+    "handle": "culture_unil",
+    "name": "Culture UNIL",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/culture_unil/",
+    "logo": "logos/culture_unil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXj9xTsrAJ/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -1049,6 +1285,174 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgQPrepGlZJ/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 99,
+   "title": "Chalets de l'Avent - Agepoly Services & Chocopoly",
+   "date": "2026-12-08",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 100,
+   "title": "Chalets de l'Avent - Satellite, Tree Travel & Travel GC",
+   "date": "2026-12-08",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets evening activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 120,
+   "title": "Chalet de l'avent S4S",
+   "date": "2026-12-09",
+   "start_time": "12:00",
+   "end_date": null,
+   "venue": null,
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "food",
+   "summary": "Free temakis and Christmas tea at the advent chalet",
+   "organizer": {
+    "handle": "s4s.epfl",
+    "name": "Students 4 Students",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/s4s.epfl/",
+    "logo": "logos/s4s.epfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXvijUiOIj/",
+   "unconfirmed": true,
+   "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 121,
+   "title": "Séance d'information pour les bénévoles du Pare-Bal 2027",
+   "date": "2026-12-09",
+   "start_time": "17:15",
+   "end_date": null,
+   "venue": "Salle POL 279, Amphipôle (secteur ESC)",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Information session for volunteers joining the Pare-Bal 2027 teams.",
+   "organizer": {
+    "handle": "aesc_unil",
+    "name": "AESC",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/aesc_unil/",
+    "logo": "logos/aesc_unil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgX0lKIt4lu/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 101,
+   "title": "Chalets de l'Avent - PolyRat & Students4Students",
+   "date": "2026-12-09",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 126,
+   "title": "Vin Chaud et Thé Gratuits",
+   "date": "2026-12-10",
+   "start_time": "11:00",
+   "end_date": null,
+   "venue": "Pelouse en face d'Anthropole, UNIL",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "food",
+   "summary": "Free hot wine, tea, and music in front of Anthropole",
+   "organizer": {
+    "handle": "fae_unil",
+    "name": "FAE",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/fae_unil/",
+    "logo": "logos/fae_unil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgZj8Int55w/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 123,
+   "title": "FestivIC",
+   "date": "2026-12-10",
+   "start_time": "18:00",
+   "end_date": null,
+   "venue": "BC Hall",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "party",
+   "summary": "Festive end-of-year event with free food, drinks, games, and music.",
+   "organizer": {
+    "handle": "clicepfl",
+    "name": "CLIC",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/clicepfl/",
+    "logo": "logos/clicepfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgYBMK7RJoq/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -1101,6 +1505,30 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 102,
+   "title": "Chalets de l'Avent - ALSL, NSNX & Master SV",
+   "date": "2026-12-10",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 43,
    "title": "OChE - Symphonie n°1 - MAYER",
    "date": "2026-12-11",
@@ -1138,12 +1566,37 @@
    "summary": "Improv match between Koala and Panda",
    "organizer": {
     "handle": "pip_impro",
-    "name": "pip_impro",
-    "campus": "",
-    "instagram": "https://www.instagram.com/pip_impro/"
+    "name": "PIP",
+    "campus": "EPFL + UNIL",
+    "instagram": "https://www.instagram.com/pip_impro/",
+    "logo": "logos/pip_impro.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIUZrFxnXl/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 103,
+   "title": "Chalets de l'Avent - Unipoly, Castor Freegan, Club & Pôle EDA",
+   "date": "2026-12-11",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -1172,6 +1625,78 @@
    "unconfirmed_reason": "no venue"
   },
   {
+   "id": 110,
+   "title": "DVA Course (Sun 13 Dec)",
+   "date": "2026-12-13",
+   "start_time": null,
+   "end_date": null,
+   "venue": null,
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "workshop",
+   "summary": "Learn to move safely in avalanche terrain and use transceiver, probe, and shovel.",
+   "organizer": {
+    "handle": "clubmontagneepfl",
+    "name": "Club Montagne",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/clubmontagneepfl/",
+    "logo": "logos/clubmontagneepfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXNiUZFxDd/",
+   "unconfirmed": true,
+   "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 104,
+   "title": "Chalets de l'Avent - JE & Aéropoly",
+   "date": "2026-12-14",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 105,
+   "title": "Chalets de l'Avent - Luc Voile & Spi-Lausanne",
+   "date": "2026-12-15",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 82,
    "title": "Polaire VS Chow-Chow",
    "date": "2026-12-16",
@@ -1185,12 +1710,61 @@
    "summary": "Improv match between Polaire and Chow-Chow",
    "organizer": {
     "handle": "pip_impro",
-    "name": "pip_impro",
-    "campus": "",
-    "instagram": "https://www.instagram.com/pip_impro/"
+    "name": "PIP",
+    "campus": "EPFL + UNIL",
+    "instagram": "https://www.instagram.com/pip_impro/",
+    "logo": "logos/pip_impro.jpg"
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgIUZrFxnXl/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 119,
+   "title": "DJ Membre",
+   "date": "2026-12-16",
+   "start_time": "20:00",
+   "end_date": "2026-12-17",
+   "venue": "Satellite",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "party",
+   "summary": "End of semester party with commercial, hardcore, hyperpop and frenchcore music.",
+   "organizer": {
+    "handle": "barsatellite",
+    "name": "Satellite",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/barsatellite/",
+    "logo": "logos/barsatellite.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXrM_qDXZX/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 106,
+   "title": "Chalets de l'Avent - Animation secrète",
+   "date": "2026-12-16",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
@@ -1219,6 +1793,54 @@
    "unconfirmed_reason": null
   },
   {
+   "id": 107,
+   "title": "Chalets de l'Avent - Callista & AsclepiosLab",
+   "date": "2026-12-17",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Avenue Piccard",
+   "price": null,
+   "is_free": null,
+   "open_to": "everyone",
+   "category": "social",
+   "summary": "Advent chalets daytime activities",
+   "organizer": {
+    "handle": "agepoly",
+    "name": "AGEPoly",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/agepoly/",
+    "logo": "logos/agepoly.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 117,
+   "title": "LUC Volley vs Amriswil",
+   "date": "2026-12-19",
+   "start_time": null,
+   "end_date": null,
+   "venue": "Dorigny",
+   "price": "Free",
+   "is_free": true,
+   "open_to": "everyone",
+   "category": "sport",
+   "summary": "Volleyball championship match between LUC and Amriswil",
+   "organizer": {
+    "handle": "lucvolleyball",
+    "name": "LUC Volleyball",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/lucvolleyball/",
+    "logo": "logos/lucvolleyball.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXcpROxW9e/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
    "id": 25,
    "title": "Philip's Exam Boost",
    "date": "2027-01-05",
@@ -1241,6 +1863,125 @@
    "post_url": "https://www.instagram.com/p/DgIg46qCiht/",
    "unconfirmed": true,
    "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 111,
+   "title": "DVA Course (Sat 9 Jan)",
+   "date": "2027-01-09",
+   "start_time": null,
+   "end_date": null,
+   "venue": null,
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "workshop",
+   "summary": "Learn to move safely in avalanche terrain and use transceiver, probe, and shovel.",
+   "organizer": {
+    "handle": "clubmontagneepfl",
+    "name": "Club Montagne",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/clubmontagneepfl/",
+    "logo": "logos/clubmontagneepfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXNiUZFxDd/",
+   "unconfirmed": true,
+   "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 112,
+   "title": "DVA Course (Sat 23 Jan)",
+   "date": "2027-01-23",
+   "start_time": null,
+   "end_date": null,
+   "venue": null,
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "workshop",
+   "summary": "Learn to move safely in avalanche terrain and use transceiver, probe, and shovel.",
+   "organizer": {
+    "handle": "clubmontagneepfl",
+    "name": "Club Montagne",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/clubmontagneepfl/",
+    "logo": "logos/clubmontagneepfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXNiUZFxDd/",
+   "unconfirmed": true,
+   "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 113,
+   "title": "DVA Course (Sun 31 Jan)",
+   "date": "2027-01-31",
+   "start_time": null,
+   "end_date": null,
+   "venue": null,
+   "price": null,
+   "is_free": null,
+   "open_to": "unknown",
+   "category": "workshop",
+   "summary": "Learn to move safely in avalanche terrain and use transceiver, probe, and shovel.",
+   "organizer": {
+    "handle": "clubmontagneepfl",
+    "name": "Club Montagne",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/clubmontagneepfl/",
+    "logo": "logos/clubmontagneepfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgXNiUZFxDd/",
+   "unconfirmed": true,
+   "unconfirmed_reason": "no venue"
+  },
+  {
+   "id": 122,
+   "title": "Week-end de ski des biologistes",
+   "date": "2027-02-11",
+   "start_time": null,
+   "end_date": "2027-02-14",
+   "venue": "Leysin",
+   "price": "100.-",
+   "is_free": false,
+   "open_to": "students",
+   "category": "sport",
+   "summary": "Biologists' ski weekend in Leysin",
+   "organizer": {
+    "handle": "lelabunil",
+    "name": "Le LAB",
+    "campus": "UNIL",
+    "instagram": "https://www.instagram.com/lelabunil/",
+    "logo": "logos/lelabunil.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgX5BSZB4gd/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 124,
+   "title": "Japan Impact Crépuscule",
+   "date": "2027-02-12",
+   "start_time": "17:00",
+   "end_date": null,
+   "venue": "EPFL",
+   "price": null,
+   "is_free": false,
+   "open_to": "everyone",
+   "category": "culture",
+   "summary": "Japan Impact Crépuscule evening with Japanese food court and concerts by NILO and TORIENA.",
+   "organizer": {
+    "handle": "japan_impact",
+    "name": "japan_impact",
+    "campus": "",
+    "instagram": "https://www.instagram.com/japan_impact/"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgYUJ9JO8HQ/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
   },
   {
    "id": 44,
