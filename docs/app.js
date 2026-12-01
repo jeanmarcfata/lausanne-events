@@ -448,7 +448,7 @@
     const k = savedKey(e), on = saved.has(e);
     const star = saved.ok ? `<span class="fav-wrap"><button type="button" class="fav" data-act="save" aria-pressed="${on}" ` +
       `aria-label="Intéressé·e" title="Intéressé·e"><span class="star" aria-hidden="true">${on ? "★" : "☆"}</span>` +
-      `<span class="fav-n">${countLabel((counts && counts[k]) || 0, threshold())}</span></button>${HAPTIC}</span>` : "";
+      `<span class="fav-n">${countLabel((counts && counts[k]) || 0, threshold())}</span></button>${on ? "" : HAPTIC}</span>` : "";
     const pop = `<span class="pop"${popular.has(k) ? "" : " hidden"}>🔥 Populaire</span>`;
 
     const venue = shortVenue(e.venue);
@@ -791,6 +791,13 @@
   function setStar(btn, on) {
     btn.setAttribute("aria-pressed", on);
     btn.querySelector(".star").textContent = on ? "★" : "☆";
+    // iPhone: the ticking overlay only on ☆ (a tick on save, none on undo). Changed a bit later, so the tap
+    // that is ticking right now isn't cut short.
+    if (HAPTIC) setTimeout(() => {
+      const wrap = btn.parentElement, label = wrap && wrap.querySelector(".haptic");
+      if (on && label) label.remove();
+      else if (!on && !label && wrap) wrap.insertAdjacentHTML("beforeend", HAPTIC);
+    }, 150);
   }
 
   // In an in-app browser the address carries the saves ("#adopt=..."), so "Open in browser" takes them along.
