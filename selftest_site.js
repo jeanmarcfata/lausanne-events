@@ -183,5 +183,37 @@ ok(allday.includes("DTSTART;VALUE=DATE:20261204") && allday.includes("DTEND;VALU
 ok(timed.endsWith("\r\n") && timed.split("\r\n").every(l => Buffer.byteLength(l) <= 75), "CRLF lines, none longer than 75 bytes");
 const long = L.icsText(Object.assign({ date: "2026-12-04", start_time: "20:00" }, base, { summary: "é".repeat(200) }), now);
 ok(long.split("\r\n").every(l => Buffer.byteLength(l) <= 75), "long accented text folded by bytes");
+
+// "Intéressé·e · Interested" counts: threshold, "🔥 Populaire", device id
+ok(L.countText(0, 1) === "" && L.countText(1, 1) === "1 intéressé·e" && L.countText(7, 1) === "7 intéressé·e·s",
+   "count text: '1 intéressé·e', '7 intéressé·e·s'; nothing at 0");
+ok(L.countText(4, 5) === "" && L.countText(5, 5) === "5 intéressé·e·s" && L.countText(0, 0) === "",
+   "count shown only from COUNT_THRESHOLD on (4 with threshold 5: hidden)");
+ok(L.SITE.COUNT_THRESHOLD === 5, "no COUNT_THRESHOLD in config.js: 5");
+const P = "2026-12-01";                                     // a Tuesday; the week view goes to Mon 7 Dec
+const pe = (id, date, time, extra) => post(id, date, Object.assign({ start_time: time }, extra));
+const pop = [pe(1, "2026-12-01", "18:00"), pe(2, "2026-12-02", "18:00"), pe(3, "2026-12-03", "18:00"),
+             pe(4, "2026-12-04", "18:00"), pe(5, "2026-12-08", "18:00"),               // next Tuesday: not this week
+             pe(6, "2026-11-19", null, { end_date: "2027-04-24" }),                    // running exhibition: this week too
+             pe(7, "2026-11-30", "18:00"),                                             // yesterday: over
+             pe(8, "2026-12-05", "21:00")];
+const cnt = (...pairs) => Object.fromEntries(pairs.map(([i, n]) => [L.savedKey(pop.find(e => e.id === i)), n]));
+const keysOf = s => pop.filter(e => s.has(L.savedKey(e))).map(e => e.id).sort((a, b) => a - b).join();
+ok(keysOf(L.popularKeys(pop, cnt([1, 4], [2, 9], [3, 6], [4, 2], [5, 50], [7, 40], [6, 5]), P, 1)) === "2,3,6",
+   "🔥 Populaire: the 3 most-interested events of this week (not next week's, not yesterday's; exhibitions count)");
+ok(keysOf(L.popularKeys(pop, cnt([1, 4], [2, 9], [3, 6]), P, 5)) === "2,3",
+   "🔥 Populaire: only events at or above the threshold (4 with threshold 5: no badge), so fewer than 3 is fine");
+ok(keysOf(L.popularKeys(pop, cnt([1, 3], [2, 3], [3, 3], [8, 3]), P, 1)) === "1,2,3" && L.popularKeys(pop, null, P, 1).size === 0,
+   "🔥 Populaire: equal counts -> the sooner events; no counts (API down) -> no badge");
+const ds = fakeStorage(), id1 = L.deviceId(ds);
+ok(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id1) && L.deviceId(ds) === id1
+   && L.deviceId(fakeStorage()) !== id1, "device id: a random UUID, kept in localStorage (same next time; another browser: another)");
+const noRandomUUID = { getRandomValues: a => require("crypto").getRandomValues(a) };
+ok(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(L.deviceId(fakeStorage(), noRandomUUID)),
+   "device id also made on older browsers (no crypto.randomUUID)");
+ds.setItem("lausanne-events:device", "tampered");
+ok(L.deviceId(ds) !== "tampered" && /^[0-9a-f-]{36}$/.test(L.deviceId(ds)), "a bad stored id is replaced");
+ok(L.deviceId(fakeStorage(() => true)) === null && L.deviceId(null) === null,
+   "storage blocked: no device id (nothing counted; the page still works)");
 console.log(fails ? `\n${fails} FAILED` : "\nAll JS checks passed");
 process.exit(fails ? 1 : 0);

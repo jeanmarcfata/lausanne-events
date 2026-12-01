@@ -149,6 +149,27 @@ the search).
   "Run workflow", or `python share.py --from 2026-12-01`): the 7 days from that day, and the cover shows them.
 - Drawn with Pillow and the Inter font (`fonts/`, SIL Open Font License: free to use and redistribute).
 
+### "Intéressé·e · Interested" counts
+Each card has a **☆ Intéressé·e · Interested** button: one tap saves the event on the phone (the "Saved" tab, as
+before) and adds one to its anonymous count. The count shows as "N intéressé·e·s" from `COUNT_THRESHOLD` on
+(`docs/config.js`: 1 for the friends test, put 5 at launch), and the 3 most-interested events of the coming
+week get "🔥 Populaire" (only at or above the threshold).
+- How: a Cloudflare Pages Function (`functions/api/[[route]].js`, deployed with the site on every push) and a
+  free D1 database (tables in `migrations/`). `POST /api/interest`, `GET /api/counts` (cached ~60 s).
+- Anonymous: no accounts. The phone keeps a random id; the database only has a hash of it with the event (one
+  count per phone per event, and one phone's interests can't be linked together). IPs are never stored: only a
+  hash with a salt that changes every day, for the limits (10 taps per IP per event per day, 120 requests per
+  IP per hour; `LIMITS` at the top of the function). Interests in events that are over are deleted.
+- If the database is missing or down, saving still works and the counts just don't show.
+- Free tier: 100,000 function calls a day; D1 5 GB, 5 million rows read and 100,000 written a day.
+
+**Setting it up (once, in the Cloudflare dashboard, no command line):**
+1. Storage & Databases → D1 SQL Database → Create database → name `leplan` → Create.
+2. Open `leplan` → Console → paste the whole of `migrations/0001_interest.sql` → Execute.
+3. Workers & Pages → `leplan-lausanne` → Settings → Bindings → Add → D1 database →
+   variable name `DB`, database `leplan` → Save.
+4. Deployments → the latest one → ⋯ → Retry deployment (a binding only reaches new deployments).
+
 ### Site icon and link previews
 `leplan-logo-1080.png` is the source. `python icons.py` makes the browser icon (`docs/favicon.ico`), the phone
 home-screen icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, listed in `site.webmanifest`) and
@@ -244,6 +265,9 @@ eventsbot/digest.py    the digest layout
 export.py              writes docs/events.json for the website
 share.py               the weekly Instagram carousel -> docs/share/ (slides, caption.txt, week.html)
 icons.py               site icons + link-preview picture from leplan-logo-1080.png -> docs/
+functions/api/[[route]].js  the "Intéressé·e" counts API (Cloudflare Pages Function, D1 bound as DB)
+migrations/            the D1 tables (paste into the D1 console once)
+selftest_functions.mjs offline test of the counts API (run by selftest.py when Node.js is installed)
 fonts/                 Inter, the carousel's font (SIL Open Font License, OFL.txt)
 logos.py               downloads the profile pictures into docs/logos/ (--tidy: converts yours)
 logos_optout.txt       accounts whose picture must not be shown

@@ -2,8 +2,8 @@
 (function () {
   "use strict";
 
-  const SITE = Object.assign({ name: "Le Plan · EPFL & UNIL", instagram: "", reportUrl: "", goatcounter: "" },
-                             (typeof window !== "undefined" && window.SITE) || {});
+  const SITE = Object.assign({ name: "Le Plan · EPFL & UNIL", instagram: "", reportUrl: "", goatcounter: "",
+                               COUNT_THRESHOLD: 5 }, (typeof window !== "undefined" && window.SITE) || {});
   const TZ = "Europe/Zurich";
   const VIEWS = { today: 1, week: 7 };              // the list views: how many days they show, starting today
   const ALL_VIEWS = ["today", "week", "month", "saved"];   // + the month grid and the saved events
@@ -153,6 +153,38 @@
     };
   }
 
+  // ---------- "Intéressé·e · Interested": the ☆ button saves on this device AND counts, anonymously
+  // (functions/api/, Cloudflare D1). Counts are shown from COUNT_THRESHOLD on (config.js).
+  function countText(n, threshold) {
+    return n >= Math.max(1, threshold) ? `${n} intéressé·e${n > 1 ? "·s" : ""}` : "";
+  }
+  // "🔥 Populaire": the 3 events of the coming week (today + 6 days, as in the week view) with the most
+  // interest, if at or above the threshold. Equal counts: the sooner one first. -> Set of event keys
+  function popularKeys(events, counts, today, threshold, top = 3) {
+    const last = addDays(today, 6), min = Math.max(1, threshold), n = e => (counts && counts[savedKey(e)]) || 0;
+    const when = e => `${shownOn(e, today)} ${e.start_time || "99:99"}`;
+    return new Set(events.filter(e => shownOn(e, today) && shownOn(e, today) <= last && n(e) >= min)
+      .sort((a, b) => n(b) - n(a) || when(a).localeCompare(when(b)) || a.title.localeCompare(b.title))
+      .slice(0, top).map(savedKey));
+  }
+  // This browser's random id (a UUID kept in localStorage): one count per device per event. null: no storage.
+  const DEVICE_KEY = "lausanne-events:device";
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function newUuid(c) {
+    if (c.randomUUID) return c.randomUUID();
+    const b = c.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;                  // version 4
+    const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  function deviceId(storage, c) {
+    try {
+      let id = storage.getItem(DEVICE_KEY);
+      if (!UUID.test(id || "")) { id = newUuid(c || crypto); storage.setItem(DEVICE_KEY, id); }
+      return storage.getItem(DEVICE_KEY) === id ? id : null;
+    } catch (_) { return null; }
+  }
+
   // The card shows the venue up to the first comma only when the rest looks like an address (has a digit):
   // "Padel One, Route de la Venoge 20" -> "Padel One", but "Unil, Synathlon" stays whole.
   function shortVenue(v) {
@@ -284,7 +316,7 @@
   // Exposed for testing with Node (selftest_site.js); the page itself doesn't use it.
   const logic = { zurichToday, addDays, dayLabel, shownOn, isQuiet, groupEvents, monthGrid, monthOngoing, addMonths,
                   monthLabel, savedKey, savedStore, shortVenue, campusMatch, catOf, orgLabel, initials, avatarHue, avatar,
-                  summaryText, ago, icsText, icsCalendar, esc, safeUrl, norm };
+                  summaryText, ago, icsText, icsCalendar, esc, safeUrl, norm, countText, popularKeys, deviceId, SITE };
   if (typeof module !== "undefined" && module.exports) { module.exports = logic; return; }
 
   // ---------- the page
@@ -300,6 +332,9 @@
   try { storage = window.localStorage; } catch (_) { /* blocked: no saving */ }
   const saved = savedStore(storage);
   const savedEvents = () => (saved.ok ? events.filter(e => saved.has(e) && shownOn(e, today)) : []);
+  let counts = null, countsAt = 0;          // {event key: n} from /api/counts; null: not (yet) available, none shown
+  const threshold = () => (Number.isFinite(+SITE.COUNT_THRESHOLD) ? Math.max(1, +SITE.COUNT_THRESHOLD) : 5);
+  const INT_LABEL = "Intéressé·e · Interested";
   const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
   const filtersOn = () => state.free || state.campus.size > 0 || state.cats.size > 0 || state.q !== "";
@@ -331,18 +366,17 @@
       : e.start_time ? `<div class="ev-time">${esc(e.start_time)}</div>`
       : `<div class="ev-time word">All day</div>`;
 
-    const tags = [`<span class="cat">${emoji} ${catLabel}</span>`];
+    const tags = [`<span class="pop"${popular.has(savedKey(e)) ? "" : " hidden"}>🔥 Populaire</span>`,
+                  `<span class="cat">${emoji} ${catLabel}</span>`];
     if (e.open_to === "students") tags.push(`<span class="tag">Students only</span>`);
     if (e.open_to === "members") tags.push(`<span class="tag">Members only</span>`);
     if (e.end_date && !ongoing) tags.push(`<span class="tag">until ${dayMonth(e.end_date)}</span>`);
     if (e.unconfirmed) {
       tags.push(`<span class="tag warn" title="${esc(e.unconfirmed_reason || "some details may be wrong")}">Unconfirmed</span>`);
     }
-    if (saved.ok) {
-      const on = saved.has(e);
-      tags.push(`<button type="button" class="star" data-act="save" aria-pressed="${on}" aria-label="Save" ` +
-                `title="${on ? "Saved" : "Save"}">${on ? "★" : "☆"}</button>`);
-    }
+    const n = countText((counts && counts[savedKey(e)]) || 0, threshold());
+    const interested = saved.ok ? `<div class="ev-int"><button type="button" class="int" data-act="save" ` +
+      `aria-pressed="${saved.has(e)}">${saved.has(e) ? "★" : "☆"} ${INT_LABEL}</button><span class="int-n">${n}</span></div>` : "";
 
     const venue = shortVenue(e.venue);
     const where = [venue && `<span class="v">📍 ${esc(venue)}</span>`,
@@ -366,6 +400,7 @@
       <p class="ev-org">${avatar(org)}<span>${esc(orgLabel(org))}</span></p>
     </div>
   </div>
+  ${interested}
   <div class="ev-details" id="d-${e.id}"${open ? "" : " hidden"}>
     ${e.summary ? `<p class="ev-summary">${esc(e.summary)}</p>` : ""}
     ${facts.length ? `<ul class="facts">${facts.join("")}</ul>` : ""}
@@ -423,10 +458,10 @@
 
   function savedView() {
     const evs = savedEvents();
-    const head = `<div class="saved-head"><p class="saved-note">Saved on this device only.</p>` +
+    const head = `<div class="saved-head"><p class="saved-note">Saved on this device (and counted anonymously).</p>` +
       (evs.length ? `<button type="button" class="btn primary" data-act="ics-all">Add all to my calendar</button>` : "") + `</div>`;
     return head + (evs.length ? groupsHtml(groupEvents(evs, today, 36500, () => true))
-      : `<p class="state">Nothing saved yet. Tap ☆ on an event to keep it here.</p>`);
+      : `<p class="state">Nothing saved yet. Tap ☆ ${INT_LABEL} on an event to keep it here.</p>`);
   }
 
   function updateSavedTab() {
@@ -435,7 +470,9 @@
     $("saved-n").textContent = n ? ` (${n})` : "";
   }
 
+  let popular = new Set();                 // keys of the "🔥 Populaire" events
   function render() {
+    popular = popularKeys(events, counts, today, threshold());
     if (state.view === "saved" && !saved.ok) setView("week");
     if (state.view === "month") {                   // keep the grid between this month and the last with events
       if (!state.month || state.month < monthOf(today)) state.month = monthOf(today);
@@ -591,12 +628,40 @@
     if (btn) btn.focus({ preventScroll: true });
   }
 
+  // Counts and "🔥 Populaire" on the cards already shown (no re-render: scroll and open cards stay as they are).
+  function paintCounts() {
+    popular = popularKeys(events, counts, today, threshold());
+    list.querySelectorAll(".ev").forEach(art => {
+      const e = byId.get(Number(art.dataset.id)), n = art.querySelector(".int-n"), pop = art.querySelector(".pop");
+      if (!e) return;
+      if (n) n.textContent = countText((counts && counts[savedKey(e)]) || 0, threshold());
+      if (pop) pop.hidden = !popular.has(savedKey(e));
+    });
+  }
+  async function loadCounts() {
+    try {
+      const r = await fetch("api/counts");
+      const data = r.ok && /json/.test(r.headers.get("content-type") || "") ? await r.json() : null;
+      if (data && data.counts && typeof data.counts === "object") { counts = data.counts; countsAt = Date.now(); paintCounts(); }
+    } catch (_) { /* API down or not set up: saving works, counts just aren't shown */ }
+  }
+  async function sendInterest(e, on) {
+    const device = storage && deviceId(storage);
+    if (!device) return;
+    try {
+      const r = await fetch("api/interest", { method: "POST", headers: { "content-type": "application/json" },
+                                              body: JSON.stringify({ event_key: savedKey(e), on, device }) });
+      const data = r.ok ? await r.json() : null;
+      if (counts && data && Number.isInteger(data.count)) { counts[savedKey(e)] = data.count; paintCounts(); }
+    } catch (_) { /* offline: saved on this device anyway */ }
+  }
+
   function toggleSaved(e, btn) {
     const on = saved.toggle(e);
+    if (saved.ok) sendInterest(e, on);
     if (!saved.ok || state.view === "saved") { render(); return; }   // storage failed, or the card leaves the list
     btn.setAttribute("aria-pressed", on);
-    btn.title = on ? "Saved" : "Save";
-    btn.textContent = on ? "★" : "☆";
+    btn.textContent = `${on ? "★" : "☆"} ${INT_LABEL}`;
     updateSavedTab();
   }
 
@@ -662,7 +727,7 @@
         else share(e, act);
         return;
       }
-      if (t.closest("a") || t.closest(".ev-details")) return;
+      if (t.closest("a") || t.closest(".ev-details") || t.closest(".ev-int")) return;
       toggle(art);
     });
     list.addEventListener("error", ev => {               // a picture that won't load: the initials instead
@@ -670,8 +735,10 @@
       if (img.tagName === "IMG" && img.classList.contains("avatar")) img.outerHTML = initialsBadge(img.dataset.i, img.dataset.h);
     }, true);
     window.addEventListener("hashchange", openFromHash);
-    document.addEventListener("visibilitychange", () => {   // page left open past midnight
-      if (!document.hidden && zurichToday() !== today) { today = zurichToday(); saved.prune(events, today); render(); }
+    document.addEventListener("visibilitychange", () => {   // back to the page: fresh counts; past midnight: new day
+      if (document.hidden) return;
+      if (zurichToday() !== today) { today = zurichToday(); saved.prune(events, today); render(); }
+      if (counts && Date.now() - countsAt > 60000) loadCounts();
     });
     window.addEventListener("storage", ev => {             // saved in another tab
       if (ev.key === SAVE_KEY || ev.key === null) { saved.reload(); render(); }
@@ -705,6 +772,7 @@
     buildTypeMenu();
     render();
     openFromHash();
+    loadCounts();
   }
 
   function start() {

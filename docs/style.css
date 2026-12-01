@@ -263,12 +263,6 @@ main { min-height: 40vh; padding-bottom: 8px; }
 .ev-time.word { font-size: 0.88rem; font-weight: 650; letter-spacing: 0; color: var(--muted); padding-top: 27px; }
 .ev.quiet .ev-time { color: var(--muted); }
 .ev-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 5px; }
-/* ☆ / ★: at the right end of the tags row; 44 px to tap, but only one line tall */
-.star {
-  width: 44px; height: 44px; margin: -11px -12px -11px auto; padding: 0;
-  border: 0; background: none; color: var(--muted); font-size: 1.35rem; line-height: 1; cursor: pointer;
-}
-.star[aria-pressed="true"] { color: var(--accent); }
 .cat, .tag {
   padding: 1px 8px; border-radius: 999px;
   font-size: 0.76rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
@@ -315,6 +309,18 @@ main { min-height: 40vh; padding-bottom: 8px; }
   .avatar.initials { background: hsl(var(--h) 30% 25%); color: hsl(var(--h) 70% 84%); }
 }
 
+/* ☆ Intéressé·e · Interested: saves on this device and counts (anonymously); the count beside it */
+.ev-int { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: -6px; padding: 0 16px 12px; }
+.int {
+  min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line-strong); border-radius: 22px; background: var(--card);
+  font-size: 0.88rem; font-weight: 650; cursor: pointer;
+}
+.int[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.int-n { color: var(--muted); font-size: 0.86rem; font-weight: 600; }
+.pop { padding: 1px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg);
+       font-size: 0.76rem; font-weight: 750; line-height: 1.5; white-space: nowrap; }
+.pop[hidden] { display: none; }
 .ev-details { padding: 0 16px 16px; }
 .ev-details p { margin: 0 0 10px; }
 .facts { list-style: none; margin: 0 0 10px; padding: 0; color: var(--muted); font-size: 0.93rem; }

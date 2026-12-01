@@ -242,19 +242,33 @@ def main():
     site_files = ["index.html", "style.css", "app.js", "config.js"]
     check(all((config.SITE_DIR / f).exists() for f in site_files), "website files present in docs/")
     size = sum((config.SITE_DIR / f).stat().st_size for f in site_files)
-    check(size < 60_000, f"website stays small ({size / 1024:.0f} KB, limit 60)")
+    check(size < 70_000, f"website stays small ({size / 1024:.0f} KB, limit 70)")
     html = (config.SITE_DIR / "index.html").read_text(encoding="utf-8")
     cfg = (config.SITE_DIR / "config.js").read_text(encoding="utf-8")
-    check(all(f in html for f in site_files[1:]) and all(f"{k}:" in cfg for k in ("name", "instagram", "reportUrl", "goatcounter")),
-          "index.html loads its files; config.js has its 4 settings")
+    check(all(f in html for f in site_files[1:])
+          and all(f"{k}:" in cfg for k in ("name", "instagram", "reportUrl", "goatcounter", "COUNT_THRESHOLD")),
+          "index.html loads its files; config.js has its 5 settings")
+    check("Compteurs anonymes, aucune donnée personnelle · Anonymous counts, no personal data." in html,
+          "footer: 'Compteurs anonymes, aucune donnée personnelle · Anonymous counts, no personal data.'")
     node = shutil.which("node")
     if node:
         r = subprocess.run([node, str(config.ROOT / "selftest_site.js"), str(config.SITE_DIR / "app.js")],
                            capture_output=True, text=True, encoding="utf-8")
-        check(r.returncode == 0, "website logic: Lausanne dates, grouping, filters, calendar file (selftest_site.js)"
-              + ("" if r.returncode == 0 else "\n" + r.stdout + r.stderr))
+        check(r.returncode == 0, "website logic: Lausanne dates, grouping, filters, calendar file, interest counts "
+              "and badge (selftest_site.js)" + ("" if r.returncode == 0 else "\n" + r.stdout + r.stderr))
+        r = subprocess.run([node, str(config.ROOT / "selftest_functions.mjs")], capture_output=True, text=True,
+                           encoding="utf-8")
+        skipped = "skip interest API tests" in r.stdout
+        if skipped:
+            print("  skip interest API tests (this Node.js has no built-in SQLite; 22.13+ has it)")
+        check(r.returncode == 0, "interest API (functions/): one per device per event, limits, no IPs stored, cache"
+              + (" (skipped)" if skipped else "") + ("" if r.returncode == 0 else "\n" + r.stdout + r.stderr))
     else:
-        print("  skip website logic test (Node.js not installed)")
+        print("  skip website logic and interest API tests (Node.js not installed)")
+    for secretish in ("functions/api/[[route]].js", "migrations/0001_interest.sql"):
+        text = (config.ROOT / secretish).read_text(encoding="utf-8")
+        check(not re.search(r"(api[_-]?token|account_id|database_id|Bearer\s)", text, re.I),
+              f"{secretish}: no Cloudflare token or account id in the repo")
 
     print("Choosing the model / bad answers")
     calls = []

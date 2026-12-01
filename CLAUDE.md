@@ -21,6 +21,12 @@ student associations and venues, and publishes them:
    from the site; Jean Marc posts by hand). Workflow `share.yml`: Sundays 15:00 UTC + manual (input `from`).
    Caption: only the highlights' organisers are @mentioned (5 max); the rest are "Tag people" tags per slide.
 7. `icons.py` — favicon, home-screen icons and og:image (`docs/og-image.png`) from `leplan-logo-1080.png`.
+8. `functions/api/[[route]].js` — the only backend: anonymous "Intéressé·e · Interested" counts. Cloudflare
+   Pages Function + D1 bound as `DB` (tables: `migrations/`, applied by hand in the D1 console).
+   `POST /api/interest {event_key, on, device}`, `GET /api/counts` (~60 s cache). event_key = `savedKey()` of
+   `docs/app.js`. Stores no IPs (daily-salted HMAC for rate limits only) and no device ids (hash with the event
+   key). No DB binding -> 503, and the site hides counts. Display threshold: `COUNT_THRESHOLD` in config.js.
+   Tests: `selftest_functions.mjs` (D1 played by Node's built-in SQLite).
 
 GitHub Actions (`.github/workflows/update.yml`) runs steps 1-3 every 3 days at 05:17 UTC (cron `17 5 */3 * *`)
 and commits `docs/events.json`. Scheduled runs skip Apify during `FETCH_PAUSE` (`eventsbot/config.py`) and when
@@ -36,7 +42,8 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
 - Never print, log, echo or commit API keys. `.env`, `data/`, `out/`, `.venv/` stay out of git.
   When secrets are needed on GitHub, ask Jean Marc to run `gh secret set NAME` himself.
 - Everything must stay free: public GitHub repo (free Actions minutes + GitHub Pages), Cloudflare Pages free
-  plan (500 deploys a month; we push ~15-20), Apify free plan,
+  plan (500 deploys a month; we push ~15-20; Functions 100k requests/day; D1 5 GB, 5M rows read and 100k
+  written a day), Apify free plan,
   Gemini free tier. Don't add paid services or anything needing a credit card.
 - `python selftest.py` must pass after every change (offline, no keys needed). Add a check for new logic.
 - Don't change the AI rules (`RULES` in `eventsbot/extract.py`) unless asked.
@@ -49,7 +56,8 @@ can be blocked by execution policy). Explain steps he must do himself plainly, o
   posts with 4+ images). Apify bills a row per account even when it has nothing new: keep the
   active/quiet fetch plan in `run.py`. Apify's free credit is $5 per billing period; the every-3-days
   schedule uses about $3.30 a month, so don't make runs more frequent without redoing that estimate.
-- Keep it simple: no frameworks or build step for the website, no backend, no database server.
+- Keep it simple: no frameworks or build step for the website, no database server, and no backend beyond the
+  one Pages Function for the interest counts. Never put Cloudflare tokens or account ids in the repo.
 
 ## Useful commands
 ```
