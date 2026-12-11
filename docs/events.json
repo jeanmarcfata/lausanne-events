@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T20:53:03+00:00",
+ "generated_at": "2026-12-11T02:55:52+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -47,78 +47,6 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df7MXklsOi8/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 120,
-   "title": "Chalet de l'avent S4S",
-   "date": "2026-12-09",
-   "start_time": "12:00",
-   "end_date": null,
-   "venue": null,
-   "price": "Free",
-   "is_free": true,
-   "open_to": "everyone",
-   "category": "food",
-   "summary": "Free temakis and Christmas tea at the advent chalet",
-   "organizer": {
-    "handle": "s4s.epfl",
-    "name": "Students 4 Students",
-    "campus": "EPFL",
-    "instagram": "https://www.instagram.com/s4s.epfl/",
-    "logo": "logos/s4s.epfl.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgXvijUiOIj/",
-   "unconfirmed": true,
-   "unconfirmed_reason": "no venue"
-  },
-  {
-   "id": 121,
-   "title": "Séance d'information pour les bénévoles du Pare-Bal 2027",
-   "date": "2026-12-09",
-   "start_time": "17:15",
-   "end_date": null,
-   "venue": "Salle POL 279, Amphipôle (secteur ESC)",
-   "price": null,
-   "is_free": null,
-   "open_to": "everyone",
-   "category": "social",
-   "summary": "Information session for volunteers joining the Pare-Bal 2027 teams.",
-   "organizer": {
-    "handle": "aesc_unil",
-    "name": "AESC",
-    "campus": "UNIL",
-    "instagram": "https://www.instagram.com/aesc_unil/",
-    "logo": "logos/aesc_unil.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgX0lKIt4lu/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 101,
-   "title": "Chalets de l'Avent - PolyRat & Students4Students",
-   "date": "2026-12-09",
-   "start_time": null,
-   "end_date": null,
-   "venue": "Avenue Piccard",
-   "price": null,
-   "is_free": null,
-   "open_to": "everyone",
-   "category": "social",
-   "summary": "Advent chalets daytime activities",
-   "organizer": {
-    "handle": "agepoly",
-    "name": "AGEPoly",
-    "campus": "EPFL",
-    "instagram": "https://www.instagram.com/agepoly/",
-    "logo": "logos/agepoly.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
