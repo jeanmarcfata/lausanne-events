@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T01:23:51+00:00",
+ "generated_at": "2026-12-16T15:58:12+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -47,54 +47,6 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df7MXklsOi8/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 110,
-   "title": "DVA Course (Sun 13 Dec)",
-   "date": "2026-12-13",
-   "start_time": null,
-   "end_date": null,
-   "venue": null,
-   "price": null,
-   "is_free": null,
-   "open_to": "unknown",
-   "category": "workshop",
-   "summary": "Learn to move safely in avalanche terrain and use transceiver, probe, and shovel.",
-   "organizer": {
-    "handle": "clubmontagneepfl",
-    "name": "Club Montagne",
-    "campus": "EPFL",
-    "instagram": "https://www.instagram.com/clubmontagneepfl/",
-    "logo": "logos/clubmontagneepfl.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgXNiUZFxDd/",
-   "unconfirmed": true,
-   "unconfirmed_reason": "no venue"
-  },
-  {
-   "id": 104,
-   "title": "Chalets de l'Avent - JE & Aéropoly",
-   "date": "2026-12-14",
-   "start_time": null,
-   "end_date": null,
-   "venue": "Avenue Piccard",
-   "price": null,
-   "is_free": null,
-   "open_to": "everyone",
-   "category": "social",
-   "summary": "Advent chalets daytime activities",
-   "organizer": {
-    "handle": "agepoly",
-    "name": "AGEPoly",
-    "campus": "EPFL",
-    "instagram": "https://www.instagram.com/agepoly/",
-    "logo": "logos/agepoly.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgW7RsPCo5h/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
