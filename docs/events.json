@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T10:45:54+00:00",
+ "generated_at": "2026-12-22T12:41:28+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -47,30 +47,6 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/Df7MXklsOi8/",
-   "unconfirmed": false,
-   "unconfirmed_reason": null
-  },
-  {
-   "id": 117,
-   "title": "LUC Volley vs Amriswil",
-   "date": "2026-12-19",
-   "start_time": null,
-   "end_date": null,
-   "venue": "Dorigny",
-   "price": "Free",
-   "is_free": true,
-   "open_to": "everyone",
-   "category": "sport",
-   "summary": "Volleyball championship match between LUC and Amriswil",
-   "organizer": {
-    "handle": "lucvolleyball",
-    "name": "LUC Volleyball",
-    "campus": "UNIL",
-    "instagram": "https://www.instagram.com/lucvolleyball/",
-    "logo": "logos/lucvolleyball.jpg"
-   },
-   "also_posted_by": [],
-   "post_url": "https://www.instagram.com/p/DgXcpROxW9e/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   },
