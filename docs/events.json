@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-25T12:13:01+00:00",
+ "generated_at": "2026-12-28T14:16:10+00:00",
  "timezone": "Europe/Zurich",
  "events": [
   {
@@ -262,6 +262,30 @@
    },
    "also_posted_by": [],
    "post_url": "https://www.instagram.com/p/DgFrQfTDN7k/",
+   "unconfirmed": false,
+   "unconfirmed_reason": null
+  },
+  {
+   "id": 33,
+   "title": "Weski MA 2027",
+   "date": "2027-03-26",
+   "start_time": null,
+   "end_date": "2027-03-28",
+   "venue": "Lenk",
+   "price": "150.-",
+   "is_free": false,
+   "open_to": "everyone",
+   "category": "sport",
+   "summary": "Ski weekend trip with parties, DJ, and activities in Lenk.",
+   "organizer": {
+    "handle": "cqfd_epfl",
+    "name": "CQFD",
+    "campus": "EPFL",
+    "instagram": "https://www.instagram.com/cqfd_epfl/",
+    "logo": "logos/cqfd_epfl.jpg"
+   },
+   "also_posted_by": [],
+   "post_url": "https://www.instagram.com/p/DgLZ1TcxY-Y/",
    "unconfirmed": false,
    "unconfirmed_reason": null
   }
